@@ -5,6 +5,31 @@
 Exact names, parameters and enums of every tool this skill mentions. `*` marks a required parameter.
 Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is milliseconds.
 
+## add_three_layer
+
+Add a 3D layer that renders live on the canvas and in the export. Give ONE source: `shape` (a built-in solid, default torusKnot), `svgContent` (your own logo or icon as raw <svg> markup) or `svgLayerId` (an existing SVG layer) — the filled outlines are extruded into a solid with bevelled edges and holes kept (the counter of an O stays open); strokes-only artwork has nothing to extrude and is refused — or `modelUri` (a file:// or bundled:// .glb / .gltf / .obj). `material`: standard, flat, glossy, metallic, wireframe, chrome, gold or glass (a glass look: see-through with a bright rim, no refraction); an SVG logo defaults to chrome. `color` tints every material except gold (chrome and glass default to white). `animation`: spin, float, pulse, bounce, orbit, wave, shake, extrudeIn (the depth grows out of the flat outline) or turnReveal (turns in from edge-on; the SVG default). `depth` (0.02–2, default 0.35) and `bevel` (0–0.2, default 0.03) are in the shape's units, its larger side being 2.2. `transparent:false` keeps a dark backdrop behind the object. x/y = top-left of the 150 pt design square in canvas % (default 25/25); startTime / duration in seconds (default 0 / 4). Answers with the layer id and, for SVG, how many solids and holes were extruded and which elements were left out.
+
+| param | type | notes |
+| --- | --- | --- |
+| shape | string | one of: `cube`, `sphere`, `torusKnot`, `icosahedron`, `torus`, `cone`, `dodecahedron`, `octahedron`, `cylinder`, `plane`, `capsule`, `ring`, `teapot` |
+| svgContent | string | Raw <svg>…</svg> markup to extrude. |
+| svgLayerId | string | An existing SVG layer to extrude. |
+| modelUri | string | file:// or bundled:// .glb / .gltf / .obj |
+| material | string | one of: `standard`, `wireframe`, `flat`, `glossy`, `metallic`, `chrome`, `gold`, `glass` |
+| color | string | #RRGGBB |
+| animation | string | one of: `spin`, `float`, `pulse`, `bounce`, `orbit`, `wave`, `shake`, `extrudeIn`, `turnReveal` |
+| transparent | boolean | default true |
+| depth | number |  |
+| bevel | number |  |
+| startTime | number | seconds |
+| duration | number | seconds; default 4 |
+| x | number | Top-left x percent 0..100 |
+| y | number | Top-left y percent 0..100 |
+| scale | number |  |
+| rotation | number | degrees |
+| opacity | number | 0..1 |
+| name | string |  |
+
 ## capture_canvas
 
 Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an MCP image block, so you can SEE the project state — layer placement, colors, overlap, final composition. The leading text block is SELF-DESCRIBING for debugging: it reports the captured time, project canvas size (aspectRatio + resolution), total length, layer/track counts, and — most useful — the list of layers actually VISIBLE at that frame (sorted top-most first, each with its computed bounding box in canvas %), so an empty/wrong frame is immediately explainable. DEBUG VIEWS: xray=true dims the composition and draws labeled layer bounding boxes on top; outlinesOnly=true hides content entirely (borders only); grid=true overlays a 10%-step coordinate grid with % labels to pin-point positions — all composable with timeSec. Requires the editor mounted on the active project (Library → tap the project). timeSec scrubs the playhead first; maxWidth defaults to 512 (cap 1024). ANDROID CAVEAT: this capture is a software view-snapshot, which does NOT include camera-based 3D — a layer with rotationX/rotationY renders FLAT here even though the real screen and the export both show the tilt. When that applies to the frame you asked for, the result carries a `warnings` entry naming the affected layers; use capture_export_frame to see the tilt. Do not read a flat capture as a tilt bug on Android.
@@ -67,9 +92,11 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## get_active_project
 
@@ -101,12 +128,12 @@ Return the full Layer object (every field) for a given id. Use this to diff stat
 
 ## keyframe_add
 
-Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and video layers for the common transform/opacity/fx/border/mask/color surface. Call list_keyframe_properties to see the full property catalog and which layer types each applies to. The easing curve (interp) is optional; default is linear.
+Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and video layers for the common transform/opacity/fx/border/mask/color surface. Call list_keyframe_properties to see the full property catalog, which layer types each applies to and the value units. UNITS that differ from the static setters: color.saturation / color.brightness / color.contrast are PERCENT DELTAS (−100..+100, 0 = unchanged; saturation −100 = greyscale) — not the −1..+1 of set_layer_color_adjust; color.hueShift is degrees; opacity is 0..1; transform.scale is a multiplier. The easing curve (interp) is optional; default is linear.
 
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
 | timeMs\* | number | Time on the timeline in milliseconds. |
 | value\* | number | Numeric value at this keyframe. |
 | interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
@@ -164,7 +191,7 @@ Replace the easing curve leaving a keyframe at the given time. Use to refine an 
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` |
 | timeMs\* | number |  |
 | interp\* | object |  |
 
@@ -188,7 +215,7 @@ List the bundled text fonts (the Fonts tab): id, label, category, source (system
 
 ## list_keyframe_properties
 
-Catalog every animatable property the keyframe system supports — scalar (interpolated) and discrete (held-step) — with the layer types each applies to. Optionally filter by layerType to see only what is valid on image / text / shape / video / audio.
+Catalog every animatable property the keyframe system supports — scalar (interpolated) and discrete (held-step) — with the layer types each applies to, plus unit / range / neutral for the properties whose value scale is easy to get wrong (the color.* tracks are percent deltas, −100..+100). Optionally filter by layerType to see only what is valid on image / text / shape / video / audio.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -344,7 +371,7 @@ Adjust hue / saturation / brightness on an image, video, or shape layer. hue: 0.
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect.
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -416,6 +443,24 @@ Independent horizontal / vertical scale on a layer (overrides the uniform scale)
 | scaleX | number |  |
 | scaleY | number |  |
 
+## set_layer_shatter_fx
+
+Shatter an image or text layer: mode "assemble" — shards fly in and assemble into the layer at its start — or "shatter" — it breaks into shards that fly off at its end. Start from a preset: glass-assemble (1.2 s, glass edges), shards-burst-in (0.9 s, far and spinning) or shatter-out (1 s exit). Then override: duration (seconds, 0.3–5), shards (6–80 pieces), spread (0–2 × the layer diagonal), spin (0–2 half-turns), depth (0–1, pieces grow/shrink in flight), edgeGlow (0–1), seed (a new shard pattern). Fields you omit keep their current value (or the preset value). The shatter replaces the transition and fade on that edge, so they are cleared (listed in `cleared`). Image layers: photos, PNG logos and SVG artwork — an SVG layer is converted to a bitmap first (`rasterized: true`; it is then no longer editable as vector code). Crop, filters / LUT / colour grade, masks, chroma key, background removal, border, FX animation and blend modes are refused with the reason. Text layers shatter their own letters (on a text layer the effect also replaces the text animation on that edge); curved / path text, text surfaces, image or gradient fills and text effects are refused. clear: true removes the effect. Returns the effect window in seconds from the layer start.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| preset | string | one of: `glass-assemble`, `shards-burst-in`, `shatter-out` |
+| mode | string | one of: `assemble`, `shatter` |
+| duration | number |  |
+| shards | number |  |
+| spread | number |  |
+| spin | number |  |
+| depth | number |  |
+| edgeGlow | number |  |
+| seed | number |  |
+| clear | boolean |  |
+
 ## set_layer_speed
 
 Set a video/audio layer's playback speed (slow-mo / fast-forward). speed=2 plays twice as fast and halves the clip's timeline duration; speed=0.5 is slow motion and doubles it. The source in/out points are preserved (only the timeline length changes). keepPitch (default true) keeps the audio pitch natural; set false for the classic varispeed effect. Video / audio layers only. Presets: 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4.
@@ -445,6 +490,19 @@ Set the volume automation curve on an audio or video layer. keyframes are sorted
 | layerId\* | string |  |
 | keyframes\* | array |  |
 
+## set_shape_morph
+
+Morph a shape layer's outline between 2–8 states — e.g. button → loader → toggle. Each state is { shape } (an id from list_shapes; not lines or rulers), { pathData, viewBox: [w, h] } (SVG path data in that design box; curves, arcs and holes are fine), or multi-colour SVG artwork: { svg } (markup) or { svgLayerId } (an SVG layer of the project). With catalog shapes and paths, fill, outline and glow follow the morphing outline. With artwork, every filled piece keeps its own colour (gradients read as grey, strokes are ignored; at most 24 pieces) and pieces are matched by place, size and colour; catalog states use the shape's fill and the outline and glow are not drawn. Separate pieces grow from or shrink to a point. By default the states are spread evenly over the layer's duration (holdSec rests on each, default 30 % of a step) as shape.morph keyframes — 0 = first state, 1 = second, 1.5 = halfway to the third — which keyframe_add / keyframe_set_interp can then edit; animate:false keeps one position (value). The first state is usually the shape the layer shows now. clear:true removes the morph. Answers with when each state is reached.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| states | array |  |
+| animate | boolean |  |
+| holdSec | number |  |
+| value | number |  |
+| clear | boolean |  |
+
 ## set_text_animation
 
 Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier.
@@ -462,6 +520,22 @@ Set text-specific entrance / exit / loop animations on an existing text layer (d
 | outParams | object \| null |  |
 | loopParams | object \| null |  |
 
+## set_three_explode
+
+Exploded view for a 3D layer showing an imported model (.glb / .gltf / .obj): the model's parts move apart — away from its centre (`mode: radial`, default) or to their side of one `axis` (x, y or z) — by `distance` (0.1–3, default 0.8; the model is 2.2 across), outer parts leading when `stagger` > 0 (0–0.9, default 0.3). By default it animates over the layer (`pattern: outAndBack` comes apart, holds and reassembles; `out` comes apart and stays) as `three.explode` keyframes (0 = assembled, 1 = fully apart) that keyframe_add / keyframe_set_interp retime like any property; `animate:false` holds `value` (default 1). `clear:true` removes it and its keyframes. Answers with the parts (name and path) and the keys. Refuses preset shapes, SVG logos and models made of one merged mesh (export the model with separate objects to explode it); skinned (rigged) parts stay with their bones.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| mode | string | one of: `radial`, `axis` |
+| axis | string | one of: `x`, `y`, `z` |
+| distance | number |  |
+| stagger | number |  |
+| animate | boolean | default true |
+| pattern | string | one of: `outAndBack`, `out` |
+| value | number | held amount when animate:false |
+| clear | boolean |  |
+
 ## set_typewriter
 
 Enable a character-by-character typewriter reveal on a text layer. charDelayMs sets how fast each character appears (30-80 ms = human-feeling; lower = robotic-fast). Pass charDelayMs=0 to clear.
@@ -472,9 +546,18 @@ Enable a character-by-character typewriter reveal on a text layer. charDelayMs s
 | charDelayMs | number |  |
 | startDelayMs | number |  |
 
+## split_layer
+
+Cut a layer into two halves at atSec (relative to the layer's startTime). The first half keeps the original id; the second half is a fresh layer with its mediaOffset advanced by atSec so it continues playing the source seamlessly. Both halves keep all styling, effects, color settings, and both stay on the SAME timeline row, so the cut between them is a junction — set_junction_transition can put a blend on it (the returned `junction` gives the layer pair to address it by).
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| atSec\* | number |  |
+
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

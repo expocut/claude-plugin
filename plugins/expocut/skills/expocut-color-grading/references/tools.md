@@ -69,12 +69,14 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
 
 ## clear_light_regions
 
@@ -234,7 +236,7 @@ Set the project's working color space. One of: sRGB, Rec.709, Rec.2020, linear. 
 
 ## split_layer
 
-Cut a layer into two halves at atSec (relative to the layer's startTime). The first half keeps the original id; the second half is a fresh layer with its mediaOffset advanced by atSec so it continues playing the source seamlessly. Both halves keep all styling, effects, color settings.
+Cut a layer into two halves at atSec (relative to the layer's startTime). The first half keeps the original id; the second half is a fresh layer with its mediaOffset advanced by atSec so it continues playing the source seamlessly. Both halves keep all styling, effects, color settings, and both stay on the SAME timeline row, so the cut between them is a junction — set_junction_transition can put a blend on it (the returned `junction` gives the layer pair to address it by).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -243,7 +245,7 @@ Cut a layer into two halves at atSec (relative to the layer's startTime). The fi
 
 ## verify_export_parity
 
-Pixel-level canvas-vs-export verification. Captures canvas frames at specified timestamps, exports the project, extracts matching frames from the exported video, and returns side-by-side image pairs plus comparison metrics for each timestamp. The AI can then visually inspect any differences. Use existingExportPath to skip re-exporting when iterating on comparisons. Returns image content blocks for visual inspection.
+Canvas-vs-export verification. Captures canvas frames at the given timestamps, exports the project, extracts matching frames, and runs the native analyzePixels engine with the canvas frame as reference. Reports per-mask placement drift — `offsetXFrac` / `offsetYFrac` as a FRACTION OF FRAME SIZE and `widthPct` as a percentage — so the two frames stay comparable even when they come back at different pixel dimensions. Verdicts: identical <=0.25%, minor <=1%, significant <=3%, major above. Also returns the image pairs for visual inspection. Use existingExportPath to skip re-exporting while iterating.
 
 | param | type | notes |
 | --- | --- | --- |

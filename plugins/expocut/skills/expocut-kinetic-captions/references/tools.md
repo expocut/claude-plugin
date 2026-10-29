@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_caption_layer_from_audio
 
-Transcribe an audio file and create a transcript layer with the segments populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent). The layer's duration is derived from the last segment's end time.
+Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. The layer's duration is derived from the last segment's end time.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Add a lower-third title card layer (broadcast-style name + role overlay). Use li
 
 ## add_text_layer
 
-Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text block in canvas % (fullWidth pins x=0). Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
+Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text LAYER BOX in canvas % (fullWidth pins x=0). Every layer box is at least 60 × 40 pt with its content centred, so a block shorter than 40 pt (a small one-line label) draws lower than y — by (40 − block) / 2 pt, about 7 % of a 16:9 canvas — and an intrinsic-width run narrower than 60 pt is centred sideways the same way. The response reports this as blockTopPct / minBoxOffsetPct; subtract the offset from y to land a label exactly. Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect, with that offset already taken out. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textColor | string | #RRGGBB |
 | textAlign | string | one of: `left`, `center`, `right`, `justify` |
 | fullWidth | boolean | Default true. Layer spans full canvas width; textAlign places the glyphs. |
+| noWrap | boolean | Keep the text on ONE line however wide it is (it may run past the canvas edge). For a scrolling title: noWrap:true, then set_text_animation loopId "loop-scroll" with loopParams {distancePct, direction:"left"\|"right"} (distancePct is % of canvas width travelled per loop). Implies fullWidth:false unless you pass fullWidth yourself. |
 | verticalAnchor | string | one of: `top`, `center`, `bottom` — Convenience for y. Use this OR y, not both. |
 | x | number | Top-left x percent 0..100. Ignored when fullWidth=true. |
 | y | number | Top-left y percent 0..100. |
@@ -85,12 +86,14 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
 
 ## clear_text_media_fill
 
@@ -169,7 +172,7 @@ No parameters.
 
 ## list_text_animations
 
-List all text-specific animation ids (entrance, exit, loop) usable in set_text_animation. Includes the 57-preset typewriter family — each entry exposes its tunable params (passed to set_text_animation via inParams / outParams / loopParams).
+List all text-specific animation ids (entrance, exit, loop) usable in set_text_animation. Includes the 57-preset typewriter family and the 101-preset Particles family (category "particles": smoke, fire, weather, confetti, nature, comic, craft, digital, luxury and exit companions fired as each word / glyph lands or leaves) — each entry exposes its tunable params (passed to set_text_animation via inParams / outParams / loopParams; a Particles preset takes { reveal: "glyph" | "word", charStagger, sparkle: { count, sizePx, spreadPx, lifeMs, colors, shape, motion, origin, gravity, spin, grow, fadeIn, wobble, blink, trail, halo, speedVar, jag, dir, delayMs, opacity, under, chars } } — sparkle: null switches the companion off).
 
 No parameters.
 
@@ -222,7 +225,7 @@ Change a layer's z-order. "front" pulls it to trackIndex 0 (top); "back" pushes 
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect.
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -281,7 +284,7 @@ Apply a stacked text effect preset to an existing text layer (Style ▸ Effects 
 
 ## set_text_font
 
-Set the font of an existing text layer (Fonts tab). fontFamily is a font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"). Bundled ids are validated; a font not in the bundled set is still accepted (Google Fonts load at runtime) and flagged in the response. Clears nothing — use list_fonts to discover ids.
+Set the font of an existing text layer (Fonts tab). fontFamily is a bundled font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"), a Google font id ("gf:montserrat:800", "gf:barlow-condensed:800italic"), or a plain Google family name ("Bebas Neue" — the layer's current weight / italic picks the cut). A Google face that is not on the device yet is downloaded and registered before the layer changes, so the canvas and the export both draw it. The response carries the resolved id and a status (bundled / registered / downloaded / unresolved — unresolved means the system face draws).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -385,7 +388,7 @@ Enable a character-by-character typewriter reveal on a text layer. charDelayMs s
 
 ## transcribe_audio
 
-Transcribe an audio file using on-device Whisper. Returns time-stamped text segments. Requires the Whisper model to be downloaded already (open the app's transcribe panel to download). Default model: "tiny" — faster but less accurate; pass "base" for better accuracy at the cost of speed.
+Transcribe an audio file using on-device Whisper. Returns time-stamped text segments, each with real per-word timings (words[].t0/t1, ms) when the engine produced them. Requires the Whisper model to be downloaded already (open the app's transcribe panel to download). Default model: "tiny" — faster but less accurate; pass "base" for better accuracy at the cost of speed.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -430,7 +433,7 @@ Jump directly to a specific checkpoint by id.
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -457,7 +460,7 @@ Edit the core properties of an EXISTING text layer (the Edit Text ▸ Text tab):
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig. Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |

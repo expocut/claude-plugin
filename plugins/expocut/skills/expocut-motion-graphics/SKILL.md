@@ -1,11 +1,11 @@
 ---
 name: expocut-motion-graphics
-description: "Animate layers in the ExpoCut mobile editor through its MCP server - keyframes on 58 properties (position, scale, rotation, opacity, blur, colour, mask geometry, border, text colour) with hold, linear, bezier and preset easing, 25 motion-path presets (arc, loop, spiral, heart), a project virtual camera with per-layer parallax depth, one-call mask animations, and in/out layer transitions including GPU shader wipes. Use when the user says animate, keyframe, ease, pop in, bounce, overshoot, Ken Burns, push in, parallax, camera move, orbit, follow a path, mask wipe, reveal, spin, wiggle, loop, \"After Effects style\", \"make it move\", logo sting, animated badge, or wants a photo slideshow with motion. Do not use for text animation presets, typewriter or captions (use expocut-kinetic-captions), for cut-to-cut junction transitions, speed ramps or beat cuts (use expocut-social-speed-edit), or for blend modes, track mattes, parenting rigs and time remap (use expocut-compositing)."
+description: "Animate layers in the ExpoCut mobile editor through its MCP server - keyframes on 63 properties (position, scale, rotation, opacity, blur, colour, mask geometry, shape morph, 3D explode) with hold, linear, bezier and preset easing, 25 motion-path presets, a project virtual camera with per-layer parallax depth, one-call mask animations, and in/out transitions incl. GPU shader wipes and a glass-shard assemble / shatter. Use when the user says animate, keyframe, ease, pop in, bounce, overshoot, Ken Burns, push in, parallax, camera move, orbit, follow a path, mask wipe, reveal, spin, wiggle, loop, \"make it move\", logo sting, shard logo, 3D logo, exploded view, shatter, shape morph, animated badge, or wants a photo slideshow with motion. Do not use for text animation presets, typewriter or captions (use expocut-kinetic-captions), for cut-to-cut junction transitions, speed ramps or beat cuts (use expocut-social-speed-edit), or for blend modes, track mattes, parenting rigs and time remap (use expocut-compositing)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.5.0"
   homepage: https://expocut.com/skill.html
 ---
 # Motion graphics with ExpoCut
@@ -114,6 +114,9 @@ Most-used properties (full table with units in references/keyframe-properties.md
 | set_layer_transition / clear_layer_transition | entrance and exit on an existing layer | in/out: { id, durationSec, easing, intensity, blur, preset, shaderParams } |
 | set_layer_anchor, set_layer_scale_xy, set_aspect_lock | pivot and flips before animating | anchorX/Y 0..1; scaleX -1 mirrors |
 | set_layer_fade | plain fade envelope | fadeInMs, fadeOutMs (0 clears) |
+| add_three_layer | a 3D layer: built-in solid, imported model, or an SVG logo extruded with holes and a bevel | svgContent or svgLayerId (or shape / modelUri), material (chrome, gold, glass, …), animation (turnReveal, extrudeIn, spin, …), depth 0.02–2, bevel 0–0.2, color, x/y, scale |
+| set_three_explode | an imported 3D model's parts move apart and back (exploded view) | layerId, mode (radial / axis + axis x·y·z), distance 0.1–3, stagger 0–0.9, pattern (outAndBack / out) or animate:false + value, clear |
+| set_shape_morph | a shape layer's outline morphs between 2–8 shapes or multi-colour SVG artwork | states: [{ shape }, { pathData, viewBox }, { svg } or { svgLayerId }], animate (default true: shape.morph keys spread over the layer), holdSec, value, clear |
 
 ## Motion paths
 
@@ -195,6 +198,11 @@ set_layer_transition { layerId: "text0", in: { id: "slideUp", durationSec: 0.6, 
   Typical shaderParams: fillColors (two hex stops), angle (radians, 0..6.28), transparentBg,
   revealOnly, useTexture. Wrong preset names return the list of valid ones.
 - clear_layer_transition { layerId: "text0", role: "in" } (role in, out or both).
+- Shatter (image layers — a photo, a PNG logo or SVG artwork — and text layers): set_layer_shatter_fx { layerId: "logo0", preset: "glass-assemble" }
+  makes the layer assemble from glass shards at its start; preset "shards-burst-in" flies them
+  farther and spinning; "shatter-out" breaks it apart at its end. Override duration
+  (seconds), shards (6–80), spread, spin, depth, edgeGlow or seed (a new pattern); clear: true
+  removes it. It replaces that edge's transition and fade (cleared, and listed in `cleared`).
 - Transitions on the cut between two clips are junctions: hand off to expocut-social-speed-edit.
 
 ## Recipes
@@ -244,7 +252,63 @@ zoom under 1.3 on 1080p sources or the near layers soften.
 create_mask_animation { layerId: "video1", shape: "mirror", pattern:"mirror:sample:reveal", curve: "easeInOut", bandWidth: 0.5 }
 Then set_layer_transition { layerId: "video1", out: { id: "liquidwipe", durationSec: 0.7 } } for the exit.
 
+### 5. Logo that assembles from glass shards (logo0 is a PNG image layer, 0–5 s)
+
+set_layer_shatter_fx { layerId: "logo0", preset: "glass-assemble" }   // → windowSec { start: 0, end: 1.2 }
+capture_canvas { timeSec: 0.6 }
+
+Pieces from the middle land first and the outer ones last; the logo is whole at windowSec.end
+and stays put. For an outro on the same logo, add a second image layer later in the timeline
+with preset "shatter-out", or split the layer (split_layer) and shatter the second half's end.
+Keep the logo unrotated in its file — rotate the layer instead; the shards follow the layer's
+scale, rotation, opacity and keyframes.
+
+### 6. Button → loader → toggle → slider (shape0 is a capsule shape layer, 0–6 s)
+
+```
+set_shape_morph { layerId: "shape0", states: [{ shape: "capsule" }, { shape: "circle" }, { shape: "rounded_rect" }, { shape: "capsule" }] }
+// → keys: state k reached at k × 2 s, held 0.6 s (holdSec), ease-in-out between
+keyframe_set_interp { layerId: "shape0", property: "shape.morph", timeMs: 2300, interp: { type: "preset", name: "bounce" } }
+capture_canvas { timeSec: 1 }
+```
+
+The outline morphs from one state to the next; fill, outline and glow follow it, and a piece that only one state has (a second blob, a hole) grows from or shrinks to a point. `shape.morph` is a plain scalar: 0 = first state, 1 = second, 1.5 = halfway to the third, so keyframe_add / keyframe_set_interp retime it like any property; animate:false holds one position (value). States are catalog shapes (not lines or rulers) or `{ pathData, viewBox: [w, h] }` SVG path data (up to 4096 characters; curves, arcs and holes are fine).
+
+### 7. Chrome 3D logo from an SVG (svg0 is the brand mark as an SVG layer, 0–4 s)
+
+```
+add_three_layer { svgLayerId: "svg0", material: "chrome", animation: "turnReveal", x: 15, y: 30, scale: 1.6, duration: 4 }
+// → { id, extruded: { solids, holes, skipped } } — check holes > 0 for letters like O, A, B
+update_layer { id: "svg0", patch: { opacity: 0 } }   // hide the flat original
+capture_canvas { timeSec: 2 }
+```
+
+The filled outlines become a solid with bevelled edges; counters stay open. `turnReveal` turns the logo in from edge-on over 1.4 s, `extrudeIn` grows its depth out of the flat outline over 1.2 s; both then sway gently. `gold` keeps its own colour; `chrome` and `glass` take `color` as a tint (white by default). Paste the markup with `svgContent` instead when there is no SVG layer yet.
+
+### 8. Exploded product view (model0 is a 3D layer with an imported .glb, 0–4 s)
+
+```
+set_three_explode { layerId: "model0", mode: "radial", distance: 0.8, stagger: 0.3, pattern: "outAndBack" }
+// → { parts: [{ name, path }…], keys } — apart by 1.4 s, held, back together at 4 s
+keyframe_add { layerId: "model0", property: "three.explode", timeMs: 2000, value: 1 }   // retime like any property
+capture_canvas { timeSec: 2 }
+```
+
+Each part moves away from the model's centre in proportion to how far out it sits (the outermost travels `distance`; the model is 2.2 across), outer parts first when `stagger` > 0, and the model pulls back as it separates so it stays in frame. `mode: "axis"` with `axis: "y"` stacks the parts up and down instead.
+
 ## Pitfalls
+
+- set_three_explode needs an imported model made of separate objects: preset shapes, SVG logos and a model exported as one merged mesh are refused — re-export it with its parts as separate objects. Rigged (skinned) parts stay with their bones.
+- add_three_layer refuses an SVG with no filled shape — strokes-only line art has no area to extrude; fill the outlines (or convert the strokes to paths) first. Text, images and `<use>` references inside the SVG are left out and listed in `extruded.skipped`. Glass is a look (see-through with a bright rim), not refraction.
+- set_shape_morph builds the morph for the shape's box as it is now; resize the box to a different aspect afterwards and the outline stretches with it, so run set_shape_morph again after a resize. clear:true removes the morph and only its shape.morph keyframes.
+- set_shape_morph with artwork states (`{ svg }` or `{ svgLayerId }`): every filled piece keeps its own colour and stacks as it does in its own artwork; pieces are matched by place, size and colour, and a piece only one state has shrinks to a point and fades. Gradients read as grey and strokes are ignored (at most 24 pieces). The shape's own outline and glow are not drawn; catalog states use its fill.
+- set_layer_shatter_fx takes image and text layers. An SVG layer is converted to a bitmap first
+  (`rasterized: true` — it is no longer editable as vector code). On images it refuses — with
+  the reason — fit-to-screen images, crops, filters / LUTs / colour grades, masks, chroma key,
+  background removal, borders, FX animations and non-normal blend modes, because the shards cut
+  the original pixels and must land on the same image. On text it refuses curved / path text,
+  text surfaces, image or gradient fills and text effects, and it replaces the text animation
+  on the edge it runs at.
 
 - Milliseconds in, microseconds out: keyframe_add and keyframe_remove_at take `timeMs`;
   keyframe_list and keyframe_set_animation use `t` in microseconds. A `timeMs: 1.5` lands at

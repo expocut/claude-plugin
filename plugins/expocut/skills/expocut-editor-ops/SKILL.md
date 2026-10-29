@@ -1,11 +1,11 @@
 ---
 name: expocut-editor-ops
-description: "Operate the ExpoCut editor session through the in-app MCP server: projects (create, open, save, rename, duplicate, delete with confirmation), reading state without an image (get_canvas_info, describe_canvas, list_layers, get_layer, get_layer_schema, get_authoring_capabilities), layer edits (update_layer, remove_layer, reorder_layer, visibility), playback, selection, session checkpoints with undo, redo and undo_to_checkpoint, previews (capture_canvas, preview_filmstrip, capture_export_frame), export settings, export_project, get_render_status, verify_export_parity and the resize review queue. Use when the user says open, rename, duplicate or delete the project, what does the frame look like, screenshot it, undo that, checkpoint, hide or mute the track, export settings, 1080p, 4K, 60 fps, is the export done, am I allowed to register a custom LUT or effect, which fields can I patch, or seconds versus milliseconds. Not for adding media or text (expocut-video-creating) or keyframes (expocut-motion-graphics)."
+description: "Operate the ExpoCut editor session through the in-app MCP server: projects (create, open, save, rename, duplicate, confirmed delete), reading state without an image (get_canvas_info, describe_canvas, list_layers, get_layer, get_layer_schema, get_authoring_capabilities), layer edits (update_layer, remove_layer, reorder_layer, visibility), playback, selection, session checkpoints with undo, redo and undo_to_checkpoint, previews (capture_canvas, preview_filmstrip, capture_export_frame), export settings, export_project, get_render_status, verify_export_parity, prebake_layers bundles and the resize review queue. Use when the user says open, rename, duplicate or delete the project, what does the frame look like, screenshot it, undo that, checkpoint, hide or mute the track, export settings, 4K, is the export done, am I allowed to register a custom LUT or effect, which fields can I patch, or seconds versus milliseconds. Not for adding media or text (expocut-video-creating) or keyframes (expocut-motion-graphics)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.2.0"
   homepage: https://expocut.com/skill.html
 ---
 
@@ -72,7 +72,7 @@ Projects
 | tool | what for | notes |
 | --- | --- | --- |
 | list_projects | ids and names | reads projects.json |
-| create_project | new empty project | name*, aspectRatio (default 9:16), fps; does not open it; stores no resolution |
+| create_project | new empty project | name*, aspectRatio (default 9:16), fps; canvasReferenceWidthPt (optional, e.g. 402: pins the canvas width that default image / shape / video sizes refer to, so the same calls give the same sizes on every device; text sizes stay in points of the device canvas); does not open it; stores no resolution |
 | open_project | load + navigate | id*; reloads from disk, discarding unsaved session edits |
 | get_active_project | what is open | never throws |
 | save_project | write the session to disk now | the editor also autosaves every 30 s while mounted and on backgrounding |
@@ -84,8 +84,8 @@ Session, playback, selection
 
 | tool | what for | notes |
 | --- | --- | --- |
-| play / pause / playback_status | store playback state | status returns isPlaying, playheadMs, totalDurationMs |
-| seek { timeSec } / seek_seconds { timeSec } | move the playhead (seconds) | identical; capture tools take their own timeSec |
+| play / pause / playback_status | start / stop playback in the open editor | the editor on the phone follows; status returns the live isPlaying, playheadMs, totalDurationMs |
+| seek { timeSec } / seek_seconds { timeSec } | move the playhead (seconds) | identical; the canvas on the phone moves to that moment; capture tools take their own timeSec |
 | ping {} / echo { message } | is the server alive; round-trip a payload | the two builtins; use them to confirm the phone is reachable before a long pass, they need no open project |
 | select_layer { layerId } / get_selection | in-app selection | layerId may be null to clear; highlighted in capture_canvas |
 
@@ -133,6 +133,7 @@ Previews and rendering
 | export_project | render and encode | no params, blocks, 10-minute internal timeout, returns { uri } |
 | get_render_status | isExporting, lastExportUri, exportSettings, estimatedFrames, totalDurationSec | poll from a second connection |
 | verify_export_parity { timesSec, maxWidth, existingExportPath } | canvas versus export frame pairs | runs a full export unless existingExportPath is given |
+| prebake_layers { layerIds, copyMedia } | a portable bundle: project.json plus assets/ with every widget (data widgets and the native ones — clock, poll, caption, ticker, …), karaoke transcripts, 3D, web pages, shatter effects and shader backgrounds baked into videos with transparency | for the desktop Render Engine; written to Documents/engine-bundles/<projectId>/ |
 | get_resize_review_queue / clear_resize_review | layers flagged after an aspect change | see recipe 3 |
 
 Checkpoints (session-scoped, in memory, ring of 50, cleared when the app restarts)
@@ -280,6 +281,9 @@ Then hand the registration itself to expocut-asset-authoring.
 - `verify_export_parity` runs an entire export unless `existingExportPath` is given. Its
   `meanAbsDiff`/`maxAbsDiff` are always -1; the verdict compares encoded PNG sizes, so look at the
   returned image pairs yourself or pass them to `analyze_pixels` for real numbers.
+- `prebake_layers` snapshots the project: edit after it and run it again before rendering the
+  bundle on the desktop. It bakes with the canvas as it is now, so keep the editor on screen; a
+  layer it cannot bake is listed under `skipped` with the reason.
 - `compose_single_frame` and `capture_project_base_frame` render the first video layer only and
   need the native iOS compositor; use `capture_export_frame` for a frame with overlays.
 - `capture_project_base_frame` picks the first video layer in array order, which is not always

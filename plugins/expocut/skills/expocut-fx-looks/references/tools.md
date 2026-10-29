@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_generative_bg_layer
 
-Add an animated shader background layer (aurora, plasma, galaxy, lightning, threads, silk, waves, etc.). Use list_shaders (or list_effects category="generative") for ids, and get_effect_schema({id}) for the params + preset names. `preset` applies a built-in look by name (e.g. "Mercury"); `fxParams` overrides individual values. `sourceMediaUri` + `sourceMediaKind` give the shader an image/video to sample (only shaders with acceptsSource:true use it). Stretches to canvas; lands at trackIndex 0 (front) — add first to keep it behind everything.
+Add an animated shader background layer (aurora, plasma, galaxy, lightning, threads, silk, waves, turbulence — the last being a plain fractal-noise field, useful as a texture or as a control map for displacementmap / compoundblur rather than as a look). Use list_shaders (or list_effects category="generative") for ids, and get_effect_schema({id}) for the params + preset names. `preset` applies a built-in look by name (e.g. "Mercury"); `fxParams` overrides individual values. `sourceMediaUri` + `sourceMediaKind` give the shader an image/video to sample (only shaders with acceptsSource:true use it). Stretches to canvas; lands at trackIndex 0 (front) — add first to keep it behind everything.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Add a whole-canvas procedural filter layer (grain, dither, noise treatments, sca
 
 ## apply_face_blur
 
-Detects every face in a video/image layer and censors it with a box that TRACKS the face over time (keyframed, so a moving subject stays covered). mode "pixelate" (default) mosaics; "blur" softens. padding grows the box so hair and chin are covered. samplePeriodMs controls how often detection runs — lower tracks faster motion at more cost. LONG-RUNNING. Detection is iOS-only today: on Android it fails with faceBlur.UNSUPPORTED_PLATFORM rather than silently doing nothing, so use the censorblur filter with a manual region there. Fails with faceBlur.NO_FACE_FOUND when a detection is too weak, and faceBlur.DETECTION_UNAVAILABLE when Vision produced nothing at all (the iOS Simulator cancels face requests — real hardware is needed). Those two are deliberately distinct: for a privacy tool, "no faces present" and "detection never ran" must never look the same. It will never censor mid-frame as a guess.
+Detects every face in a video/image layer and censors it with a box that TRACKS the face over time (keyframed, so a moving subject stays covered). mode "pixelate" (default) mosaics; "blur" softens. padding grows the box so hair and chin are covered. samplePeriodMs controls how often detection runs — lower tracks faster motion at more cost. LONG-RUNNING. Detection is iOS-only today: on Android it fails with faceBlur.UNSUPPORTED_PLATFORM rather than silently doing nothing, so use the censorblur filter with a manual region there. Fails with faceBlur.NO_FACE_FOUND when a detection is too weak, and faceBlur.DETECTION_UNAVAILABLE when Vision produced nothing at all. Those two are deliberately distinct: for a privacy tool, "no faces present" and "detection never ran" must never look the same. It will never censor mid-frame as a guess.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -130,9 +130,11 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## face_blur_status
 
@@ -302,6 +304,22 @@ Put a transition on the CUT between two adjacent clips (the joiner), or change t
 | endRatio | number | Progress reached on the final frame, 0..1. Below 1 the incoming clip never fully resolves. |
 | params | object | Family options — see the description. |
 
+## set_layer_background_remover
+
+Remove the background of a layer. With apply:true on an IMAGE layer it runs the on-device segmentation model (the same one as the Background Removal screen) and swaps the layer source to a PNG with a real alpha channel — the canvas and the export then both show the subject over whatever is underneath, with position / scale / crop / keyframes untouched. Returns the new uri, the cut-out size and previousUri (pass it to update_layer {content} to undo). The model is downloaded on first use (44 MB) unless downloadModelIfNeeded is false; featherPx / mattingGamma / alphaThreshold / invertMask tune the matte. WITHOUT apply the call only stores an intent flag (enabled / quality / featherPx) that lights the toolbar affordance and is not yet consumed by the canvas or either encoder — nothing changes on screen. Video layers have no cut-out path (the video model writes the subject on black); use set_layer_chroma_key or a mask. Pass enabled=false to clear the flag.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| enabled | boolean |  |
+| quality | string | one of: `fast`, `balanced`, `accurate` |
+| featherPx | number |  |
+| apply | boolean | Run the model now and swap an image layer to a transparent cut-out PNG. |
+| mattingGamma | number |  |
+| alphaThreshold | number | 0..1 |
+| invertMask | boolean |  |
+| downloadModelIfNeeded | boolean |  |
+
 ## set_layer_border
 
 Add or tune the stroke border around a layer (separate from set_layer_border_glow). presetId applies a built-in look (Polaroid, Film Strip, Neon Pink, Rainbow, … — see list_border_presets) as the base; the other args then override it. width is px @ 1080p. pattern: solid|dashed|dotted|double. cornerRadius rounds the corners (RADIUS). sides sets per-side visibility + per-side width (the SIDES / Per-side widths controls). position: inside|outside|center. Pass enabled=false to remove the stroke (preserves any glow).
@@ -336,9 +354,22 @@ Enable or tune the halo glow around any layer. Modes: static, pulse, rainbow, ch
 | borderSpeedMultiplier | number |  |
 | layers | number | one of: `1`, `2`, `3` |
 
+## set_layer_chroma_key
+
+Configure green-screen / chroma-key removal on a video layer. keyColor is hex (#00FF00 for green-screen, #0000FF for blue). similarity (0..1) widens the keyed-out hue range, smoothness (0..1) softens the edge, spill (0..1) desaturates residual color cast.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| enabled | boolean |  |
+| keyColor | string |  |
+| similarity | number |  |
+| smoothness | number |  |
+| spill | number |  |
+
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect.
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -367,7 +398,7 @@ Apply a tint overlay to any layer. Color blends multiplicatively over the render
 
 ## set_layer_shader_filter
 
-Apply a procedural/shader FILTER to an EXISTING image/video layer — the 7 parametric engines (cinematicgrade: split-tone wheels + skin protection + halation; warp: swirl/fisheye/kaleidoscope/tiny-planet; retrodisplay: CRT/LED/handheld; edgesketch; lightfx; cartoon; lightflicker) plus vignette, noir, duotone, halftone, vcrdistortion, oldfilm, pixelate, glitchrgb, bloomglow, chromaticaberration, etc. Rendered live on canvas AND in the export encoder. effectId must have scope:filter (list_effects category="filter"). preset applies a named Look from the engine (get_effect_schema lists names, e.g. "Teal & Orange" on cinematicgrade); explicit fxParams override preset values. Default REPLACES the layer’s filter chain. append=true STACKS a different engine (max 4 stages compose; exceeding throws) — but if the same effectId is already in the chain, append swaps that instance in place instead of stacking a duplicate. mapUri gives a MAP-DRIVEN filter (compoundblur, displacementmap) its control image — a local file:// image sampled at texture slot 1: compoundblur reads its luminance as a per-pixel blur radius, displacementmap reads R/G (or luminance) as a warp field. Pass null to clear it. With no map, compoundblur blurs evenly and displacementmap displaces by the source’s own luminance.
+Apply a procedural/shader FILTER to an EXISTING image/video layer — the 7 parametric engines (cinematicgrade: split-tone wheels + skin protection + halation; warp: swirl/fisheye/kaleidoscope/tiny-planet; retrodisplay: CRT/LED/handheld; edgesketch; lightfx; cartoon; lightflicker) plus vignette, noir, duotone, halftone, vcrdistortion, oldfilm, pixelate, glitchrgb, bloomglow, chromaticaberration, etc. Rendered live on canvas AND in the export encoder. effectId must have scope:filter (list_effects category="filter"). Three of these work on the ALPHA channel, so they pay off on a layer that HAS alpha — a PNG or sticker, or a clip after set_layer_chroma_key / set_layer_background_remover — and do nothing visible on opaque full-frame video: `morphology` (Choke & Spread) is erode/dilate — morphOp 0 chokes a matte inward, 1 spreads it outward, which is how you kill a green fringe or close a hole left by the key; `dropshadow` casts an offset, blurred shadow from the alpha (it clips at the layer’s own bounds, so keep the subject off the edge); `invert` is the plain negative (amount 0..1), or lumaOnly=1 to invert brightness and keep hue. preset applies a named Look from the engine (get_effect_schema lists names, e.g. "Teal & Orange" on cinematicgrade); explicit fxParams override preset values. Default REPLACES the layer’s filter chain. append=true STACKS a different engine (max 4 stages compose; exceeding throws) — but if the same effectId is already in the chain, append swaps that instance in place instead of stacking a duplicate. mapUri gives a MAP-DRIVEN filter (compoundblur, displacementmap) its control image — a local file:// image sampled at texture slot 1: compoundblur reads its luminance as a per-pixel blur radius, displacementmap reads R/G (or luminance) as a warp field. Pass null to clear it. With no map, compoundblur blurs evenly and displacementmap displaces by the source’s own luminance.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -461,7 +492,7 @@ Reports whether Subject Blur is applied to a layer and whether the segmentation 
 
 ## verify_export_parity
 
-Pixel-level canvas-vs-export verification. Captures canvas frames at specified timestamps, exports the project, extracts matching frames from the exported video, and returns side-by-side image pairs plus comparison metrics for each timestamp. The AI can then visually inspect any differences. Use existingExportPath to skip re-exporting when iterating on comparisons. Returns image content blocks for visual inspection.
+Canvas-vs-export verification. Captures canvas frames at the given timestamps, exports the project, extracts matching frames, and runs the native analyzePixels engine with the canvas frame as reference. Reports per-mask placement drift — `offsetXFrac` / `offsetYFrac` as a FRACTION OF FRAME SIZE and `widthPct` as a percentage — so the two frames stay comparable even when they come back at different pixel dimensions. Verdicts: identical <=0.25%, minor <=1%, significant <=3%, major above. Also returns the image pairs for visual inspection. Use existingExportPath to skip re-exporting while iterating.
 
 | param | type | notes |
 | --- | --- | --- |

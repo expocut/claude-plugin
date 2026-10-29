@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_clip_sequence
 
-Place N clips in order on the timeline as one call — the "room tour" / multi-scene composite. For each clip: imports the media (local uri, Pexels videoId, or a stockQuery that auto-picks the first landscape result), places it back-to-back on the timeline, adds a slow push-in (transform.scale keyframes scaled to that clip's own duration), sets an out-transition into the next clip, and — if `label` is given — adds a slide-in/hold/fade text label. Returns each clip's real layer ids (never guess ids like "video0") plus non-blocking warnings (e.g. a clip with no transition into the next one, or a label clamped to fit its clip).
+Place N clips in order on the timeline as one call — the "room tour" / multi-scene composite. For each clip: imports the media (local uri, Pexels videoId, or a stockQuery that auto-picks the first landscape result), places it back-to-back on the timeline, adds a slow push-in (transform.scale keyframes scaled to that clip's own duration), sets an out-transition into the next clip, and — if `label` is given — adds a slide-in/hold/fade text label. The video clips share ONE timeline row by default (sameRow), so each cut between them is a real junction: the returned `junctions` give the layer pairs set_junction_transition blends (the cut-level joiner — richer than the per-clip out-transition this tool sets). Returns each clip's real layer ids (never guess ids like "video0") plus non-blocking warnings (e.g. a clip with no transition into the next one, or a label clamped to fit its clip).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ Place N clips in order on the timeline as one call — the "room tour" / multi-s
 | labelFontSize | number |  |
 | labelFontFamily | string |  |
 | labelDurationSec | number |  |
+| sameRow | boolean |  |
 
 ## add_video_layer
 
@@ -86,13 +87,14 @@ Remove the transition from a CUT, leaving a straight cut. Addressed by the same 
 
 ## create_project
 
-Create a new empty project. Returns the project id so subsequent calls can target it. aspectRatio defaults to 9:16 (vertical). fps stored on exportSettings.
+Create a new empty project. Returns the project id so subsequent calls can target it. aspectRatio defaults to 9:16 (vertical). fps stored on exportSettings. Unsized image / shape / video layers are sized against the canvas the project is first opened on; pass canvasReferenceWidthPt (e.g. 402) to pin that width so they come out the same on every device. Text font sizes are NOT covered: they stay in points of the device canvas.
 
 | param | type | notes |
 | --- | --- | --- |
 | name\* | string |  |
 | aspectRatio | string | e.g. "9:16", "16:9", "1:1" |
 | fps | number |  |
+| canvasReferenceWidthPt | number | Canvas width in points that default layer sizes refer to (100–4000). |
 
 ## describe_canvas
 
@@ -104,9 +106,11 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## get_active_project
 
@@ -116,7 +120,7 @@ No parameters.
 
 ## get_render_status
 
-Report render state without starting one: { isExporting, lastExportUri, exportSettings, estimatedFrames, totalDurationSec }. export_project blocks until the file is written, so use this from a second call/connection to see whether a render is in flight or to fetch the most recent output uri.
+Report render state without starting one: { isExporting, lastExportUri, lastExportError, exportSettings, estimatedFrames, totalDurationSec }. This is the poll target for export_project { background: true }: isExporting flips to false when the encoder finishes, then lastExportUri holds the file (or lastExportError the failure). Also usable from a second connection while a blocking export_project is in flight.
 
 No parameters.
 
@@ -128,12 +132,12 @@ No parameters.
 
 ## keyframe_add
 
-Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and video layers for the common transform/opacity/fx/border/mask/color surface. Call list_keyframe_properties to see the full property catalog and which layer types each applies to. The easing curve (interp) is optional; default is linear.
+Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and video layers for the common transform/opacity/fx/border/mask/color surface. Call list_keyframe_properties to see the full property catalog, which layer types each applies to and the value units. UNITS that differ from the static setters: color.saturation / color.brightness / color.contrast are PERCENT DELTAS (−100..+100, 0 = unchanged; saturation −100 = greyscale) — not the −1..+1 of set_layer_color_adjust; color.hueShift is degrees; opacity is 0..1; transform.scale is a multiplier. The easing curve (interp) is optional; default is linear.
 
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
 | timeMs\* | number | Time on the timeline in milliseconds. |
 | value\* | number | Numeric value at this keyframe. |
 | interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
@@ -157,7 +161,7 @@ Return the full LayerAnimation JSON for a layer — every scalar track, position
 
 ## list_junctions
 
-List every CUT between two adjacent clips on the timeline, with the transition sitting on it (or null for a straight cut). A junction is derived from clip adjacency — it exists only while the two clips touch — so call this to discover the current cuts before setting one. Returns each cut's layer pair, track, time, the longest transition it can hold per alignment, and the current transition including its family params. This is the cut-level blend; for a layer's own intro/outro use set_layer_transition.
+List every CUT between two adjacent clips on the timeline, with the transition sitting on it (or null for a straight cut). A junction is derived from clip adjacency — it exists only while the two clips touch — so call this to discover the current cuts before setting one. Returns each cut's layer pair, track, time, the longest transition it can hold per alignment, and the current transition including its family params. This is the cut-level blend; for a layer's own intro/outro use set_layer_transition. Empty means no two clips touch on one row: every add_* tool mints a row per layer, so lay them end-to-end with move_layer_to_row (add_clip_sequence and split_layer already do).
 
 No parameters.
 
@@ -300,7 +304,7 @@ Toggle Layer.isHidden (hide from canvas + skip in export) and/or Layer.isLocked 
 
 ## split_layer
 
-Cut a layer into two halves at atSec (relative to the layer's startTime). The first half keeps the original id; the second half is a fresh layer with its mediaOffset advanced by atSec so it continues playing the source seamlessly. Both halves keep all styling, effects, color settings.
+Cut a layer into two halves at atSec (relative to the layer's startTime). The first half keeps the original id; the second half is a fresh layer with its mediaOffset advanced by atSec so it continues playing the source seamlessly. Both halves keep all styling, effects, color settings, and both stay on the SAME timeline row, so the cut between them is a junction — set_junction_transition can put a blend on it (the returned `junction` gives the layer pair to address it by).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -334,7 +338,7 @@ Trim a video/audio (or any) layer. mediaOffsetSec moves the in-point into the so
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.0.1"
   homepage: https://expocut.com/skill.html
 ---
 # Audio post-production
@@ -199,6 +199,9 @@ go through `set_track_volume` or a `compressor` `makeupGain` / `normalize` effec
   the whole clip on the phone. Video and audio layers only.
 - `set_audio_reactive` on a text layer needs the preset's property to apply
   (scale/opacity/rotation apply to image, text, shape and video layers).
+- `set_audio_reactive` writes the stem's loudness as keyframes on that property across
+  the target's time on the timeline, replacing the property's existing keyframes. Run it
+  again after moving or trimming either clip — the keyframes do not follow the stem.
 - Confirm before `remove_layer`; use `update_layer { id, patch: { audioMuted: true } }`
   or `set_track_mute` to audition instead.
 

@@ -129,9 +129,11 @@ fringes; enabled: false disables and keeps the settings. Read the real backdrop 
 capture_canvas before keying a blue or uneven screen.
 
 Background remover: set_layer_background_remover { layerId: "video1", quality: "balanced", featherPx: 2 }
-stores the ML segmentation config (quality fast, balanced, accurate) and shows the badge in
-the editor, but no encoder module implements it yet, so the export is unchanged. Prefer a
-chroma key or a shape mask when the result must render, and tell the user. Portrait Blur
+stores the segmentation config (quality fast, balanced, accurate) and shows the badge in
+the editor; on its own it does not change the export. On an IMAGE layer add apply: true to
+run the on-device cut-out now and swap the layer to a transparent PNG, which renders on the
+canvas and in the export. For video, prefer a chroma key or a shape mask when the result
+must render, and tell the user. Portrait Blur
 (below) drives the same segmentation but bakes the cutout to a file, so that one does render.
 
 Spatial fade (fade on edge): set_layer_fade_mask { layerId: "video1", mode: "linear", angle: 270, position: 0.5, softness: 0.4 }.

@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_audio_layer
 
-Add an audio layer from any local file:// URI (music, SFX, recordings). For TTS narration specifically use tts_add_audio_layer which generates the WAV first. duration is required (the audio file's length is not auto-detected here).
+Add an audio layer from any local file:// URI (music, SFX, recordings). For TTS narration specifically use tts_add_audio_layer which generates the WAV first. duration is required (the audio file's length is not auto-detected here). The audio lands on a new row at the bottom of the timeline, below every picture layer.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Add an audio layer from any local file:// URI (music, SFX, recordings). For TTS 
 
 ## add_stock_music_layer
 
-Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure.
+Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure. The audio lands on a new row at the bottom of the timeline, below every picture layer.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ Voice isolate / dialogue boost — separate, then raise the vocal stem and duck 
 
 ## list_audio_effects
 
-List all audio effects (EQ, dynamics, spatial, modulation, filter, creative, voice). Each entry includes the effect's params (id/min/max/default/unit) so callers can build set_layer_audio_effects payloads. auType maps to the underlying AVAudioUnit.
+List all audio effects (EQ, dynamics, spatial, modulation, filter, creative, voice). Each entry includes the effect's params (id/min/max/default/unit) so callers can build set_layer_audio_effects payloads. Every effect renders identically on iOS and Android.
 
 No parameters.
 
@@ -218,7 +218,7 @@ Separate a clip into vocals/drums/bass/other stems on-device (non-destructive �
 
 ## set_audio_reactive
 
-Bind a stem envelope to a target layer property (zoom-pulse / flash / wobble). Non-destructive: stores an audioReactive binding on the target layer.
+Make a layer react to a stem's loudness (zoom-pulse / flash / wobble): the stem is analysed on the device and its envelope is written as keyframes on the target's scale, opacity or rotation (the preset's property) across the target's time on the timeline — so it plays on the canvas and in the export alike — and the binding is stored on the target. Silence rests at the preset's base value. Run it again after moving or trimming either clip. Returns the property and the keyframe count.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -345,7 +345,7 @@ Detach a video layer's embedded audio into a separate audio Layer + Track. The v
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

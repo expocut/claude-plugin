@@ -7,11 +7,11 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_brush_layer
 
-Add a brush-stroke layer — a decorative vector stroke (splat, ink stroke, arrow, encircle, underline, sparkle, neon one-liner, speedlines, lightning…) that rides the full shape color system. `brush` is a bundled brush id — call list_brushes to discover ids and categories. Solid fill by default; pass gradientColors for a gradient. For neon looks, add a glow afterwards via update_layer patching shapeConfig.glow.
+Add a brush-stroke layer. Vector brushes (splat, ink stroke, arrow, encircle, underline, sparkle, neon one-liner, speedlines, lightning…) become shape layers riding the full shape color system; raster brushes (`brush-r-…`: fireworks, smoke, drips, grunge, chalk, snow…) and imported packs (`brush-i-…`, see import_brush_pack) become image layers with the fill baked into the stamp — solid and linear gradient fills only, no stroke/glow. `brush` is an id from list_brushes. Solid fill by default (white for raster); pass gradientColors for a gradient. For neon looks on vector brushes, add a glow afterwards via update_layer patching shapeConfig.glow.
 
 | param | type | notes |
 | --- | --- | --- |
-| brush\* | string | one of: `brush-arrows-01`, `brush-arrows-02`, `brush-arrows-03`, `brush-arrows-04`, `brush-arrows-05`, `brush-arrows-06`, `brush-arrows-07`, `brush-arrows-08`, `brush-circles-01`, `brush-circles-02`, `brush-circles-03`, `brush-circles-04`, `brush-circles-05`, `brush-circles-06`, `brush-circles-07`, `brush-circles-08`, `brush-underline-01`, `brush-underline-02`, `brush-underline-03`, `brush-underline-04`, `brush-underline-05`, `brush-underline-06`, `brush-underline-07`, `brush-underline-08`, `brush-sparkle-01`, `brush-sparkle-02`, `brush-sparkle-03`, `brush-sparkle-04`, `brush-sparkle-05`, `brush-sparkle-06`, `brush-sparkle-07`, `brush-sparkle-08`, `brush-neon-01`, `brush-neon-02`, `brush-neon-03`, `brush-neon-04`, `brush-neon-05`, `brush-neon-06`, `brush-neon-07`, `brush-neon-08`, `brush-comic-01`, `brush-comic-02`, `brush-comic-03`, `brush-comic-04`, `brush-comic-05`, `brush-comic-06`, `brush-comic-07`, `brush-comic-08`, `brush-energy-01`, `brush-energy-02`, `brush-energy-03`, `brush-energy-04`, `brush-energy-05`, `brush-energy-06`, `brush-energy-07`, `brush-energy-08`, `brush-splatter-01`, `brush-splatter-02`, `brush-splatter-03`, `brush-splatter-04`, `brush-splatter-05`, `brush-splatter-06`, `brush-splatter-07`, `brush-splatter-08`, `brush-splatter-09`, `brush-splatter-10`, `brush-splatter-11`, `brush-splatter-12`, `brush-ink-01`, `brush-ink-02`, `brush-ink-03`, `brush-ink-04`, `brush-ink-05`, `brush-ink-06`, `brush-ink-07`, `brush-ink-08`, `brush-ink-09`, `brush-ink-10`, `brush-ink-11`, `brush-ink-12`, `brush-marker-01`, `brush-marker-02`, `brush-marker-03`, `brush-marker-04`, `brush-marker-05`, `brush-marker-06`, `brush-marker-07`, `brush-marker-08`, `brush-marker-09`, `brush-marker-10`, `brush-paint-01`, `brush-paint-02`, `brush-paint-03`, `brush-paint-04`, `brush-paint-05`, `brush-paint-06`, `brush-paint-07`, `brush-paint-08`, `brush-paint-09`, `brush-paint-10`, `brush-drybrush-01`, `brush-drybrush-02`, `brush-drybrush-03`, `brush-drybrush-04`, `brush-drybrush-05`, `brush-drybrush-06`, `brush-spray-01`, `brush-spray-02`, `brush-spray-03`, `brush-spray-04`, `brush-spray-05`, `brush-spray-06`, `brush-spray-07`, `brush-spray-08`, `brush-spray-09`, `brush-spray-10`, `brush-spray-11`, `brush-spray-12`, `brush-scribble-01`, `brush-scribble-02`, `brush-scribble-03`, `brush-scribble-04`, `brush-scribble-05`, `brush-scribble-06`, `brush-scribble-07`, `brush-scribble-08`, `brush-scribble-09`, `brush-scribble-10`, `brush-scribble-11`, `brush-scribble-12`, `brush-scribble-13`, `brush-scribble-14`, `brush-scribble-15`, `brush-scribble-16` |
+| brush\* | string | Brush id — a bundled vector id (see list_brushes) or a raster catalog id (`brush-r-…`). |
 | fillColor | string |  |
 | gradientColors | array | Two or more hex stops. Sets the fill to a gradient. |
 | gradientDirection | string | one of: `horizontal`, `vertical`, `diagonal`, `radial` |
@@ -28,6 +28,8 @@ Add a brush-stroke layer — a decorative vector stroke (splat, ink stroke, arro
 | scale | number |  |
 | startTime | number |  |
 | duration | number |  |
+| style | object | Partial brush style. fill: {type:"solid",color} \| {type:"gradient",colors[],direction: vertical\|horizontal\|diagonal\|radial} \| {type:"mesh",colors[4]}; softness px; glow {enabled,color,size px,strength 0-1}; shadow {enabled,color,offsetX,offsetY,blur,opacity 0-1}; outline {enabled,color,width px}. Omitted parts keep their current values. |
+| preset | string | one of: `neon`, `sunset`, `aurora`, `soft`, `sticker`, `ember` — Raster brushes: start from a look (neon, sunset, aurora, soft, sticker, ember). |
 
 ## add_image_layer
 
@@ -120,7 +122,7 @@ Add a vector (SVG) layer from raw <svg> markup — the crisp, scale-independent 
 
 ## add_text_layer
 
-Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text block in canvas % (fullWidth pins x=0). Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
+Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text LAYER BOX in canvas % (fullWidth pins x=0). Every layer box is at least 60 × 40 pt with its content centred, so a block shorter than 40 pt (a small one-line label) draws lower than y — by (40 − block) / 2 pt, about 7 % of a 16:9 canvas — and an intrinsic-width run narrower than 60 pt is centred sideways the same way. The response reports this as blockTopPct / minBoxOffsetPct; subtract the offset from y to land a label exactly. Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect, with that offset already taken out. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -132,6 +134,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textColor | string | #RRGGBB |
 | textAlign | string | one of: `left`, `center`, `right`, `justify` |
 | fullWidth | boolean | Default true. Layer spans full canvas width; textAlign places the glyphs. |
+| noWrap | boolean | Keep the text on ONE line however wide it is (it may run past the canvas edge). For a scrolling title: noWrap:true, then set_text_animation loopId "loop-scroll" with loopParams {distancePct, direction:"left"\|"right"} (distancePct is % of canvas width travelled per loop). Implies fullWidth:false unless you pass fullWidth yourself. |
 | verticalAnchor | string | one of: `top`, `center`, `bottom` — Convenience for y. Use this OR y, not both. |
 | x | number | Top-left x percent 0..100. Ignored when fullWidth=true. |
 | y | number | Top-left y percent 0..100. |
@@ -171,12 +174,14 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
 
 ## describe_canvas
 
@@ -208,11 +213,11 @@ No parameters.
 
 ## list_brushes
 
-List all bundled brush strokes — decorative vector strokes added as layers (arrows, circles/frames, underline/highlight, sparkle, neon one-liners, comic FX, energy FX, splatter, ink, marker, paint, dry brush, spray, scribble). Returns id, display name, category, and aspect (width/height of the stroke). Pass the id to add_brush_layer as `brush`. Optionally filter by category.
+List all brush strokes added as layers. Two kinds: `vector` strokes (arrows, circles/frames, underline/highlight, sparkle, neon one-liners, comic FX, energy FX, splatter, ink, marker, paint, dry brush, spray, scribble) that ride the shape color system, and `raster` stamps (fireworks, smoke, drips, grunge, chalk, snow, texture, nature — ids `brush-r-…`) that become image layers with the fill baked in, plus the user's imported Photoshop packs (category `custom`, ids `brush-i-…`, see import_brush_pack). Returns id, display name, category, kind and aspect (width/height). Pass the id to add_brush_layer as `brush`. Optionally filter by category. Catalog entries need network access the first time.
 
 | param | type | notes |
 | --- | --- | --- |
-| category | string | one of: `arrows`, `circles`, `underline`, `sparkle`, `neon`, `comic`, `energy`, `splatter`, `ink`, `marker`, `paint`, `drybrush`, `spray`, `scribble` |
+| category | string | one of: `arrows`, `circles`, `underline`, `sparkle`, `neon`, `comic`, `energy`, `splatter`, `ink`, `marker`, `paint`, `drybrush`, `spray`, `scribble`, `fireworks`, `smoke`, `drips`, `grunge`, `chalk`, `snow`, `texture`, `nature`, `ornament`, `corner`, `custom` |
 
 ## list_layers
 
@@ -283,6 +288,15 @@ Update the active project export settings (aspectRatio, resolution, quality, for
 | format | string |  |
 | fps | number |  |
 
+## set_layer_blend_mode
+
+Composite blend mode for this layer. One of: normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, add, subtract.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| mode\* | string | one of: `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `add`, `subtract` |
+
 ## set_layer_border
 
 Add or tune the stroke border around a layer (separate from set_layer_border_glow). presetId applies a built-in look (Polaroid, Film Strip, Neon Pink, Rainbow, … — see list_border_presets) as the base; the other args then override it. width is px @ 1080p. pattern: solid|dashed|dotted|double. cornerRadius rounds the corners (RADIUS). sides sets per-side visibility + per-side width (the SIDES / Per-side widths controls). position: inside|outside|center. Pass enabled=false to remove the stroke (preserves any glow).
@@ -316,6 +330,16 @@ Enable or tune the halo glow around any layer. Modes: static, pulse, rainbow, ch
 | colorStops | array |  |
 | borderSpeedMultiplier | number |  |
 | layers | number | one of: `1`, `2`, `3` |
+
+## set_layer_fade
+
+Set per-layer fade-in and/or fade-out (milliseconds). Works on every layer type. For video/audio it ducks the alpha + volume envelope; for text/shape it cross-fades the rendered alpha. Pass 0 to clear.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| fadeInMs | number |  |
+| fadeOutMs | number |  |
 
 ## set_layer_mask
 
@@ -412,7 +436,7 @@ Apply a one-tap shape style preset (the "Pick a look" row — e.g. "clean", "neo
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -421,7 +445,7 @@ Merge a partial patch into the layer with the given id. Use this for tweaks like
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig. Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |

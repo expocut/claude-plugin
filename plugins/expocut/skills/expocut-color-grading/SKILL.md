@@ -23,7 +23,7 @@ You are the colorist. Every tool below writes a field on a layer (`colorAdjust`,
 
 ## Before you start
 
-1. `get_active_project {}` then `list_layers {}` to get the real layer ids (`video0`, `image1`, ...) and their timing. Only image and video layers take a grade; shapes accept `set_layer_color_adjust` only.
+1. `get_active_project {}` then `list_layers {}` to get the real layer ids (`video0`, `image1`, ...) and their timing. Only image and video layers take a full grade; shapes accept `set_layer_color_adjust` only. `set_layer_color_adjust` shows on the canvas and in the export for photos, video and shapes alike. Vector (SVG) layers take colour adjust, LUT and filter too - the artwork is converted to a bitmap on the first such edit.
 2. Ask one question if you cannot see the answer: is there a reference look, and is the footage skin-heavy? Skin breaks first under saturation and strong LUTs.
 3. `save_history_checkpoint { label: "before grade" }` so one `undo {}` reverts the whole grade.
 4. `capture_canvas { timeSec: 2 }` for a baseline. `describe_canvas` is cheaper but reports geometry only, never colour.

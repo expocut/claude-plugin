@@ -120,7 +120,8 @@ Create a new project from a raw Template JSON document (the same shape produced 
 
 | param | type | notes |
 | --- | --- | --- |
-| template\* | object | Full Template document. Must declare schemaVersion "1.0", id, name, category, aspectRatio, durationMs, and non-empty slots/tracks/layers arrays. |
+| template | object | Full Template document. Must declare schemaVersion "1.0", id, name, category, aspectRatio, durationMs, and non-empty slots/tracks/layers arrays. Omit when using `path`. |
+| path | string | Alternative to `template`: read the document from the device filesystem — an absolute file:// URI or a path relative to the app document directory (plain-JSON .json / .ectpl). The file is parsed and then validated exactly like an inline document, so a large template authored offline can be imported with one short call. |
 | name | string | Project display name. Defaults to template.name. |
 | bindings | object | Optional { slotId: SlotValue } map to pre-fill slots at import time. |
 | themeId | string | Optional palette id from the template — applied immediately. |
@@ -237,7 +238,7 @@ Merge a partial patch into a brand profile. Pass isDefault=true to make this pro
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

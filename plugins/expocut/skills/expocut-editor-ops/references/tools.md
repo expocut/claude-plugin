@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_text_layer
 
-Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text block in canvas % (fullWidth pins x=0). Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
+Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text LAYER BOX in canvas % (fullWidth pins x=0). Every layer box is at least 60 × 40 pt with its content centred, so a block shorter than 40 pt (a small one-line label) draws lower than y — by (40 − block) / 2 pt, about 7 % of a 16:9 canvas — and an intrinsic-width run narrower than 60 pt is centred sideways the same way. The response reports this as blockTopPct / minBoxOffsetPct; subtract the offset from y to land a label exactly. Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect, with that offset already taken out. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textColor | string | #RRGGBB |
 | textAlign | string | one of: `left`, `center`, `right`, `justify` |
 | fullWidth | boolean | Default true. Layer spans full canvas width; textAlign places the glyphs. |
+| noWrap | boolean | Keep the text on ONE line however wide it is (it may run past the canvas edge). For a scrolling title: noWrap:true, then set_text_animation loopId "loop-scroll" with loopParams {distancePct, direction:"left"\|"right"} (distancePct is % of canvas width travelled per loop). Implies fullWidth:false unless you pass fullWidth yourself. |
 | verticalAnchor | string | one of: `top`, `center`, `bottom` — Convenience for y. Use this OR y, not both. |
 | x | number | Top-left x percent 0..100. Ignored when fullWidth=true. |
 | y | number | Top-left y percent 0..100. |
@@ -44,7 +45,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 
 ## analyze_pixels
 
-Native pixel-analysis pipeline: load a base64 image, run color-range masks, measure per-mask bounding box + center, optionally diff against a reference image. Use it to verify a layer's exact position/size in the rendered MP4 against canvas, spot drift between two captures, or measure how much of a text glyph is obscured by an overlapping shape. Pair with `capture_canvas`.
+Pixel-analysis pipeline (both platforms): load a base64 image, run color-range masks, measure per-mask bounding box + center, optionally diff against a reference image. Use it to verify a layer's exact position/size in the rendered MP4 against canvas, spot drift between two captures, or measure how much of a text glyph is obscured by an overlapping shape. Pair with `capture_canvas`.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -68,12 +69,14 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
 
 ## capture_project_base_frame
 
@@ -103,13 +106,14 @@ P3.1: render ONE frame of the OPEN project through the NATIVE EXPORT pipeline (c
 
 ## create_project
 
-Create a new empty project. Returns the project id so subsequent calls can target it. aspectRatio defaults to 9:16 (vertical). fps stored on exportSettings.
+Create a new empty project. Returns the project id so subsequent calls can target it. aspectRatio defaults to 9:16 (vertical). fps stored on exportSettings. Unsized image / shape / video layers are sized against the canvas the project is first opened on; pass canvasReferenceWidthPt (e.g. 402) to pin that width so they come out the same on every device. Text font sizes are NOT covered: they stay in points of the device canvas.
 
 | param | type | notes |
 | --- | --- | --- |
 | name\* | string |  |
 | aspectRatio | string | e.g. "9:16", "16:9", "1:1" |
 | fps | number |  |
+| canvasReferenceWidthPt | number | Canvas width in points that default layer sizes refer to (100–4000). |
 
 ## delete_project
 
@@ -138,9 +142,11 @@ Duplicate a project — clones its layers, tracks, timelineClips, exportSettings
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## fx_compose_from_template
 
@@ -202,7 +208,7 @@ Return the full Layer object (every field) for a given id. Use this to diff stat
 
 ## get_layer_schema
 
-Return the public field list for the Layer type, grouped by category (core, text, animation, transition, audio, media, color, visual_effects, compositing, masks, shape, widget_configs, lottie, transcript). Filter by passing `category`. Use this to discover which fields are valid in update_layer({patch}).
+Return the public field list for the Layer type, grouped by category (core, text, animation, transition, audio, media, color, visual_effects, compositing, masks, shape, widget_configs, lottie, transcript, html). Filter by passing `category`. Use this to discover which fields are valid in update_layer({patch}).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -216,7 +222,7 @@ No parameters.
 
 ## get_render_status
 
-Report render state without starting one: { isExporting, lastExportUri, exportSettings, estimatedFrames, totalDurationSec }. export_project blocks until the file is written, so use this from a second call/connection to see whether a render is in flight or to fetch the most recent output uri.
+Report render state without starting one: { isExporting, lastExportUri, lastExportError, exportSettings, estimatedFrames, totalDurationSec }. This is the poll target for export_project { background: true }: isExporting flips to false when the encoder finishes, then lastExportUri holds the file (or lastExportError the failure). Also usable from a second connection while a blocking export_project is in flight.
 
 No parameters.
 
@@ -269,7 +275,7 @@ No parameters.
 
 ## list_text_animations
 
-List all text-specific animation ids (entrance, exit, loop) usable in set_text_animation. Includes the 57-preset typewriter family — each entry exposes its tunable params (passed to set_text_animation via inParams / outParams / loopParams).
+List all text-specific animation ids (entrance, exit, loop) usable in set_text_animation. Includes the 57-preset typewriter family and the 101-preset Particles family (category "particles": smoke, fire, weather, confetti, nature, comic, craft, digital, luxury and exit companions fired as each word / glyph lands or leaves) — each entry exposes its tunable params (passed to set_text_animation via inParams / outParams / loopParams; a Particles preset takes { reveal: "glyph" | "word", charStagger, sparkle: { count, sizePx, spreadPx, lifeMs, colors, shape, motion, origin, gravity, spin, grow, fadeIn, wobble, blink, trail, halo, speedVar, jag, dir, delayMs, opacity, under, chars } } — sparkle: null switches the companion off).
 
 No parameters.
 
@@ -307,6 +313,15 @@ Load a project into the active editor session by id.
 Report current playback state: { isPlaying, playheadMs, totalDurationMs }.
 
 No parameters.
+
+## prebake_layers
+
+Write a portable bundle of the open project — project.json plus assets/ (paths relative to the bundle, a SHA-256 per file) — in which every layer that needs the phone to draw it (data widgets such as roadmap, chart, flowchart, code block and spectrum; the other widgets — clock, scoreboard, poll, caption, ticker and the rest; karaoke transcripts; 3D; web pages; and an image's shatter window) is already baked with the export's own renderer into a video with transparency, so the project can be rendered off the device. Generative backgrounds are baked too, from their canvas shader, for renderers without a GPU to draw them live. Written to Documents/engine-bundles/<projectId>/, replacing an earlier bundle. Hidden layers are left out, as in an export. layerIds limits the bakes to those layers (the rest of the project is still bundled); copyMedia:false keeps the project's own photos, videos and audio at their device paths instead of copying them in. Can take a while for long layers. Answers with the bundle folder, what was baked and what was skipped and why.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerIds | array |  |
+| copyMedia | boolean |  |
 
 ## preview_filmstrip
 
@@ -516,7 +531,7 @@ Set audio entrance/exit transitions (fades, beat-aligned cuts, filter sweeps). U
 
 ## set_layer_background_remover
 
-Stores a background-removal INTENT on the layer. NOTE: this flag is not yet consumed by the canvas renderer or either export encoder — today it only lights the toolbar affordance, so setting it does NOT remove the background in a preview or an export. For a result that actually renders, use apply_portrait_blur (bakes a cutout with the on-device model and composes it), or drive the Background Removal screen in the app. quality/featherPx are stored for the future per-frame path. Pass enabled=false to clear.
+Remove the background of a layer. With apply:true on an IMAGE layer it runs the on-device segmentation model (the same one as the Background Removal screen) and swaps the layer source to a PNG with a real alpha channel — the canvas and the export then both show the subject over whatever is underneath, with position / scale / crop / keyframes untouched. Returns the new uri, the cut-out size and previousUri (pass it to update_layer {content} to undo). The model is downloaded on first use (44 MB) unless downloadModelIfNeeded is false; featherPx / mattingGamma / alphaThreshold / invertMask tune the matte. WITHOUT apply the call only stores an intent flag (enabled / quality / featherPx) that lights the toolbar affordance and is not yet consumed by the canvas or either encoder — nothing changes on screen. Video layers have no cut-out path (the video model writes the subject on black); use set_layer_chroma_key or a mask. Pass enabled=false to clear the flag.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -524,6 +539,11 @@ Stores a background-removal INTENT on the layer. NOTE: this flag is not yet cons
 | enabled | boolean |  |
 | quality | string | one of: `fast`, `balanced`, `accurate` |
 | featherPx | number |  |
+| apply | boolean | Run the model now and swap an image layer to a transparent cut-out PNG. |
+| mattingGamma | number |  |
+| alphaThreshold | number | 0..1 |
+| invertMask | boolean |  |
+| downloadModelIfNeeded | boolean |  |
 
 ## set_layer_blend_mode
 
@@ -619,7 +639,7 @@ Crop an image or video layer to a sub-rectangle of the source. All four values a
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect.
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -899,7 +919,7 @@ Apply a stacked text effect preset to an existing text layer (Style ▸ Effects 
 
 ## set_text_font
 
-Set the font of an existing text layer (Fonts tab). fontFamily is a font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"). Bundled ids are validated; a font not in the bundled set is still accepted (Google Fonts load at runtime) and flagged in the response. Clears nothing — use list_fonts to discover ids.
+Set the font of an existing text layer (Fonts tab). fontFamily is a bundled font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"), a Google font id ("gf:montserrat:800", "gf:barlow-condensed:800italic"), or a plain Google family name ("Bebas Neue" — the layer's current weight / italic picks the cut). A Google face that is not on the device yet is downloaded and registered before the layer changes, so the canvas and the export both draw it. The response carries the resolved id and a status (bundled / registered / downloaded / unresolved — unresolved means the system face draws).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -1039,7 +1059,7 @@ Detach a video layer's embedded audio into a separate audio Layer + Track. The v
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -1066,7 +1086,7 @@ Edit the core properties of an EXISTING text layer (the Edit Text ▸ Text tab):
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig. Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -1075,7 +1095,7 @@ Merge a partial config patch into a widget layer's *Config field. Routes by laye
 
 ## verify_export_parity
 
-Pixel-level canvas-vs-export verification. Captures canvas frames at specified timestamps, exports the project, extracts matching frames from the exported video, and returns side-by-side image pairs plus comparison metrics for each timestamp. The AI can then visually inspect any differences. Use existingExportPath to skip re-exporting when iterating on comparisons. Returns image content blocks for visual inspection.
+Canvas-vs-export verification. Captures canvas frames at the given timestamps, exports the project, extracts matching frames, and runs the native analyzePixels engine with the canvas frame as reference. Reports per-mask placement drift — `offsetXFrac` / `offsetYFrac` as a FRACTION OF FRAME SIZE and `widthPct` as a percentage — so the two frames stay comparable even when they come back at different pixel dimensions. Verdicts: identical <=0.25%, minor <=1%, significant <=3%, major above. Also returns the image pairs for visual inspection. Use existingExportPath to skip re-exporting while iterating.
 
 | param | type | notes |
 | --- | --- | --- |

@@ -45,7 +45,7 @@ Add a shape layer. `shape` is any built-in preset id — basic (rectangle, circl
 
 ## add_text_layer
 
-Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text block in canvas % (fullWidth pins x=0). Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
+Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text LAYER BOX in canvas % (fullWidth pins x=0). Every layer box is at least 60 × 40 pt with its content centred, so a block shorter than 40 pt (a small one-line label) draws lower than y — by (40 − block) / 2 pt, about 7 % of a 16:9 canvas — and an intrinsic-width run narrower than 60 pt is centred sideways the same way. The response reports this as blockTopPct / minBoxOffsetPct; subtract the offset from y to land a label exactly. Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect, with that offset already taken out. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -57,6 +57,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textColor | string | #RRGGBB |
 | textAlign | string | one of: `left`, `center`, `right`, `justify` |
 | fullWidth | boolean | Default true. Layer spans full canvas width; textAlign places the glyphs. |
+| noWrap | boolean | Keep the text on ONE line however wide it is (it may run past the canvas edge). For a scrolling title: noWrap:true, then set_text_animation loopId "loop-scroll" with loopParams {distancePct, direction:"left"\|"right"} (distancePct is % of canvas width travelled per loop). Implies fullWidth:false unless you pass fullWidth yourself. |
 | verticalAnchor | string | one of: `top`, `center`, `bottom` — Convenience for y. Use this OR y, not both. |
 | x | number | Top-left x percent 0..100. Ignored when fullWidth=true. |
 | y | number | Top-left y percent 0..100. |
@@ -137,12 +138,14 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
 
 ## clear_layer_fade_mask
 
@@ -178,9 +181,11 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## get_active_project
 
@@ -198,7 +203,7 @@ Return the full Layer object (every field) for a given id. Use this to diff stat
 
 ## get_layer_schema
 
-Return the public field list for the Layer type, grouped by category (core, text, animation, transition, audio, media, color, visual_effects, compositing, masks, shape, widget_configs, lottie, transcript). Filter by passing `category`. Use this to discover which fields are valid in update_layer({patch}).
+Return the public field list for the Layer type, grouped by category (core, text, animation, transition, audio, media, color, visual_effects, compositing, masks, shape, widget_configs, lottie, transcript, html). Filter by passing `category`. Use this to discover which fields are valid in update_layer({patch}).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -359,7 +364,7 @@ Nudge an audio layer's playback relative to its timeline startTime. Positive off
 
 ## set_layer_background_remover
 
-Stores a background-removal INTENT on the layer. NOTE: this flag is not yet consumed by the canvas renderer or either export encoder — today it only lights the toolbar affordance, so setting it does NOT remove the background in a preview or an export. For a result that actually renders, use apply_portrait_blur (bakes a cutout with the on-device model and composes it), or drive the Background Removal screen in the app. quality/featherPx are stored for the future per-frame path. Pass enabled=false to clear.
+Remove the background of a layer. With apply:true on an IMAGE layer it runs the on-device segmentation model (the same one as the Background Removal screen) and swaps the layer source to a PNG with a real alpha channel — the canvas and the export then both show the subject over whatever is underneath, with position / scale / crop / keyframes untouched. Returns the new uri, the cut-out size and previousUri (pass it to update_layer {content} to undo). The model is downloaded on first use (44 MB) unless downloadModelIfNeeded is false; featherPx / mattingGamma / alphaThreshold / invertMask tune the matte. WITHOUT apply the call only stores an intent flag (enabled / quality / featherPx) that lights the toolbar affordance and is not yet consumed by the canvas or either encoder — nothing changes on screen. Video layers have no cut-out path (the video model writes the subject on black); use set_layer_chroma_key or a mask. Pass enabled=false to clear the flag.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -367,6 +372,11 @@ Stores a background-removal INTENT on the layer. NOTE: this flag is not yet cons
 | enabled | boolean |  |
 | quality | string | one of: `fast`, `balanced`, `accurate` |
 | featherPx | number |  |
+| apply | boolean | Run the model now and swap an image layer to a transparent cut-out PNG. |
+| mattingGamma | number |  |
+| alphaThreshold | number | 0..1 |
+| invertMask | boolean |  |
+| downloadModelIfNeeded | boolean |  |
 
 ## set_layer_blend_mode
 
@@ -526,7 +536,7 @@ Independent horizontal / vertical scale on a layer (overrides the uniform scale)
 
 ## set_layer_shader_filter
 
-Apply a procedural/shader FILTER to an EXISTING image/video layer — the 7 parametric engines (cinematicgrade: split-tone wheels + skin protection + halation; warp: swirl/fisheye/kaleidoscope/tiny-planet; retrodisplay: CRT/LED/handheld; edgesketch; lightfx; cartoon; lightflicker) plus vignette, noir, duotone, halftone, vcrdistortion, oldfilm, pixelate, glitchrgb, bloomglow, chromaticaberration, etc. Rendered live on canvas AND in the export encoder. effectId must have scope:filter (list_effects category="filter"). preset applies a named Look from the engine (get_effect_schema lists names, e.g. "Teal & Orange" on cinematicgrade); explicit fxParams override preset values. Default REPLACES the layer’s filter chain. append=true STACKS a different engine (max 4 stages compose; exceeding throws) — but if the same effectId is already in the chain, append swaps that instance in place instead of stacking a duplicate. mapUri gives a MAP-DRIVEN filter (compoundblur, displacementmap) its control image — a local file:// image sampled at texture slot 1: compoundblur reads its luminance as a per-pixel blur radius, displacementmap reads R/G (or luminance) as a warp field. Pass null to clear it. With no map, compoundblur blurs evenly and displacementmap displaces by the source’s own luminance.
+Apply a procedural/shader FILTER to an EXISTING image/video layer — the 7 parametric engines (cinematicgrade: split-tone wheels + skin protection + halation; warp: swirl/fisheye/kaleidoscope/tiny-planet; retrodisplay: CRT/LED/handheld; edgesketch; lightfx; cartoon; lightflicker) plus vignette, noir, duotone, halftone, vcrdistortion, oldfilm, pixelate, glitchrgb, bloomglow, chromaticaberration, etc. Rendered live on canvas AND in the export encoder. effectId must have scope:filter (list_effects category="filter"). Three of these work on the ALPHA channel, so they pay off on a layer that HAS alpha — a PNG or sticker, or a clip after set_layer_chroma_key / set_layer_background_remover — and do nothing visible on opaque full-frame video: `morphology` (Choke & Spread) is erode/dilate — morphOp 0 chokes a matte inward, 1 spreads it outward, which is how you kill a green fringe or close a hole left by the key; `dropshadow` casts an offset, blurred shadow from the alpha (it clips at the layer’s own bounds, so keep the subject off the edge); `invert` is the plain negative (amount 0..1), or lumaOnly=1 to invert brightness and keep hue. preset applies a named Look from the engine (get_effect_schema lists names, e.g. "Teal & Orange" on cinematicgrade); explicit fxParams override preset values. Default REPLACES the layer’s filter chain. append=true STACKS a different engine (max 4 stages compose; exceeding throws) — but if the same effectId is already in the chain, append swaps that instance in place instead of stacking a duplicate. mapUri gives a MAP-DRIVEN filter (compoundblur, displacementmap) its control image — a local file:// image sampled at texture slot 1: compoundblur reads its luminance as a per-pixel blur radius, displacementmap reads R/G (or luminance) as a warp field. Pass null to clear it. With no map, compoundblur blurs evenly and displacementmap displaces by the source’s own luminance.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -615,7 +625,7 @@ Detach a video layer's embedded audio into a separate audio Layer + Track. The v
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

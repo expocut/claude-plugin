@@ -70,6 +70,65 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 | outlinesOnly | boolean |  |
 | grid | boolean |  |
 
+## capture_export_frame
+
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+
+| param | type | notes |
+| --- | --- | --- |
+| timeSec | number |  |
+| format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
+
+## compare_timing
+
+Check our animation's timing against the reference over a window: each element (found by colour, or as one shape in shapeRect, like compare_to_reference) is measured on every sample of both videos, giving when it appears, when it settles into its final box (within settleTolPx, default 1 px) and when it leaves. Returns per-event deltas (ours − reference, ms), order predicates read from the reference ("panel settles before title appears") checked on ours, and failed checks (timing beyond maxDeltaMs, default 50; order; missing). Ours is oursUri (an exported video) or the open project, captured from the live editor canvas at each sample time (oursOffsetSec shifts ours). Default 10 samples/s, at most 120 samples.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| elements\* | array |  |
+| startSec | number | Default 0. |
+| endSec | number | Default startSec + 2 s. |
+| sampleFps | number | 1–30 (default 10). |
+| oursUri | string | Our export as a local video; default: the open project. |
+| oursOffsetSec | number | Ours time = reference time + offset (default 0). |
+| maxDeltaMs | number | Timing limit per event (default 50 ms). |
+| settleTolPx | number | Settled = every edge within this of the final box (default 1 px). |
+| analysisWidth | number | Decode width in px, 64–1440 (default 360). |
+
+## compare_to_reference
+
+Judge our recreation against the reference frame: renders the OPEN project at oursTimeSec (export-accurate, like capture_export_frame) or reads oursUri, scales both to analysisWidth (default 480) and returns the FLIP perceptual error (NVIDIA LDR-FLIP, 0 = identical) over the frame, plus per-element checks: each element is measured in both frames by colour (color + tolerance or colorRange, optional searchRect) or as one shape (shapeRect), and the result gives its centre shift, size change, ΔE2000 and FLIP, with failedChecks (present / position / size / colour / perceptual) against limits (default 1 px, 2 %, ΔE 2, FLIP 0.1). score is 0–100. Put user media (photos, footage the user will replace) in ignoreRects. Tie an element to the layer that draws it (layerId), then call suggest_fixes for update_layer patches. heatmap:true adds an image of where the frames still differ. Both frames must have the same aspect ratio.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | Reference time (default 0). |
+| oursUri | string | Our render as a local video / image instead of rendering the open project. |
+| oursTimeSec | number | Our time (default timeSec). |
+| elements | array |  |
+| ignoreRects | array |  |
+| analysisWidth | number | Compare width in px, 64–1440 (default 480). |
+| limits | object |  |
+| ppd | number | FLIP's pixels per degree of viewing angle (default 67, a 4K monitor at 70 cm). |
+| heatmap | boolean | Add a FLIP heat map image (default false). |
+| align | boolean | Measure the overall offset of ours vs the reference (sub-pixel) and undo it before judging (default false). Not undone when the match peak is under 0.1 (the frames differ too much; alignment.applied is false). |
+
+## create_project
+
+Create a new empty project. Returns the project id so subsequent calls can target it. aspectRatio defaults to 9:16 (vertical). fps stored on exportSettings. Unsized image / shape / video layers are sized against the canvas the project is first opened on; pass canvasReferenceWidthPt (e.g. 402) to pin that width so they come out the same on every device. Text font sizes are NOT covered: they stay in points of the device canvas.
+
+| param | type | notes |
+| --- | --- | --- |
+| name\* | string |  |
+| aspectRatio | string | e.g. "9:16", "16:9", "1:1" |
+| fps | number |  |
+| canvasReferenceWidthPt | number | Canvas width in points that default layer sizes refer to (100–4000). |
+
 ## default_device_class
 
 Return the conservative default device class for a platform.
@@ -96,11 +155,41 @@ Detect the format of an importable file (lottie / fcpxml / otio / mogrt / cube /
 | textHead | string | First ~4KB of the file content (UTF-8 text). |
 | isZipContainer | boolean |  |
 
+## detect_shots
+
+Find the hard cuts in a reference video (luma-histogram jumps that stand out from their neighbours, so pans and fades do not fire). Returns cut times (s) with a kind — "cut" between two shots, "fromBlank" / "toBlank" when content appears from or vanishes to a blank frame (an intro from black) — and the shot list split on real cuts only. Default 5 samples/s (a cut is reported to within one sample); raise sampleFps on a short window for frame precision.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| startSec | number |  |
+| endSec | number |  |
+| sampleFps | number | 1–30 (default 5). |
+| threshold | number | Histogram distance 0–1 that counts as a cut (default 0.25). |
+
+## detect_text
+
+Read the text in a reference frame on the device (Apple Vision on iOS, bundled ML Kit on Android — offline): every line with its text, confidence and box, its words, and per-character glyph boxes when they can be matched (canvas %, top-left origin). Narrow with rect (canvas %) for one title — small crops are upscaled first. Text over busy footage (a title on photos) often reads only with color: the crop is turned into a black-on-white mask of the pixels near that colour before recognition. Use the text for add_text_layer and as the `text` of match_font / measure_text_reveal, and the glyph boxes for letter positions. Recognition can miss stylised or very thin type; check it against reference_frame.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | A time when the text is fully shown (default 0). |
+| rect | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| color | string | #RRGGBB of the text: recognise a mask of the pixels near it (for text over footage). |
+| tolerance | number | Max per-channel difference counted as text with color (default 40). |
+| level | string | one of: `accurate`, `fast` — iOS only (default accurate). |
+| minConfidence | number | Drop lines below this confidence, 0–1 (default 0). |
+
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes; client should be patient (10-minute internal timeout).
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
 
-No parameters.
+| param | type | notes |
+| --- | --- | --- |
+| background | boolean | Return immediately and poll get_render_status instead of blocking until the file is written. |
 
 ## export_template_to_fcpxml
 
@@ -124,6 +213,18 @@ Export an ExpoCut Template to a Lottie Bodymovin v5 JSON object. Supports text /
 | fr | number |  |
 | width | number |  |
 | height | number |  |
+
+## fit_easing
+
+Turn measured motion into ExpoCut keyframes: give samples [{ timeSec, value }] of one property over time (e.g. measure_edges_over_time first/last, or measure_regions bbox.x per frame; null values are skipped). Fits hold → ease → hold with a sub-frame startSec / endSec and the easing as a cubic bezier (x handles 0–1) or one of the editor's presets — evaluated with the renderer's own easing maths, so the keys replay as fitted. A preset is preferred when it is nearly as good. Pass from / to when known (a panel growing from its pinned bottom edge starts at that edge). With tolerance (same unit as the samples), the motion is split into more segments until the worst error fits (error-bounded keys, ≤ maxSegments, default 3). Returns segments, rms / maxError, ranked alternatives, keyframes for update_layer ({ t µs, v, out }) and for keyframe_add ({ timeMs, value, interp }). Values stay in the samples' unit — map them to the layer property yourself (e.g. a pinned-bottom grow keys transform.scaleY and transform.y together).
+
+| param | type | notes |
+| --- | --- | --- |
+| samples\* | array |  |
+| from | number | Known start value. |
+| to | number | Known end value. |
+| tolerance | number | Worst-case error allowed before splitting (samples' unit). |
+| maxSegments | number | 1–5 (default 3). |
 
 ## gain_to_loudness_target
 
@@ -160,10 +261,23 @@ Create a new project from a raw Template JSON document (the same shape produced 
 
 | param | type | notes |
 | --- | --- | --- |
-| template\* | object | Full Template document. Must declare schemaVersion "1.0", id, name, category, aspectRatio, durationMs, and non-empty slots/tracks/layers arrays. |
+| template | object | Full Template document. Must declare schemaVersion "1.0", id, name, category, aspectRatio, durationMs, and non-empty slots/tracks/layers arrays. Omit when using `path`. |
+| path | string | Alternative to `template`: read the document from the device filesystem — an absolute file:// URI or a path relative to the app document directory (plain-JSON .json / .ectpl). The file is parsed and then validated exactly like an inline document, so a large template authored offline can be imported with one short call. |
 | name | string | Project display name. Defaults to template.name. |
 | bindings | object | Optional { slotId: SlotValue } map to pre-fill slots at import time. |
 | themeId | string | Optional palette id from the template — applied immediately. |
+
+## keyframe_add
+
+Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and video layers for the common transform/opacity/fx/border/mask/color surface. Call list_keyframe_properties to see the full property catalog, which layer types each applies to and the value units. UNITS that differ from the static setters: color.saturation / color.brightness / color.contrast are PERCENT DELTAS (−100..+100, 0 = unchanged; saturation −100 = greyscale) — not the −1..+1 of set_layer_color_adjust; color.hueShift is degrees; opacity is 0..1; transform.scale is a multiplier. The easing curve (interp) is optional; default is linear.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
+| timeMs\* | number | Time on the timeline in milliseconds. |
+| value\* | number | Numeric value at this keyframe. |
+| interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
 
 ## list_font_aliases
 
@@ -204,6 +318,54 @@ Register a custom 3D LUT. Two variants: pass cubeText for a raw Adobe .cube file
 | grade | object |  |
 | persist | boolean |  |
 
+## match_font
+
+Find the closest font for one line of text in a reference frame by rendering it: give the line's rect (canvas %), its colour, and the exact text shown (e.g. "HIKING"; omitted → read with detect_text). Each candidate face is scaled to the measured ink height, its letter spacing solved from the measured line width, and its glyph shapes scored by overlap (IoU 0–1) with the reference, letter by letter when both split into the same letters. Returns the best candidates with fontSize and letterSpacing in reference px and editor points, ready for set_text_font / update_layer. Candidates: font ids ("gf:montserrat:500"), or families × weights (Google family slugs; default 16 popular sans families × 400/500/700). Google faces are downloaded on first use. Treat the result as a ranked shortlist — similar faces can score close on short text; confirm the winner with capture_export_frame. fontSizePt / letterSpacingPt use canvasWidthPt and can be ~2 % off the editor's device-canvas points.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | A time when the line is fully shown (default 0). |
+| rect\* | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| color\* | string | #RRGGBB of the text. |
+| text | string | The exact characters on the line, including spaces (default: read by detect_text). |
+| tolerance | number | Max per-channel difference counted as text (default 40). |
+| candidates | array | Font ids to try. |
+| families | array | Google family slugs (e.g. "dm-sans"). |
+| weights | array | Weights for families (default 400/500/700). |
+| top | number | How many results to return (default 5). |
+| canvasWidthPt | number | Editor canvas width in points (default: the open project's, else 402). |
+
+## measure_background
+
+Find the flat background colour of a reference frame (from its border) and the boxes of everything laid out on it — cards, panels, video tiles, blocks — via recursive projection cuts. Returns background #hex, how uniform the border is (share 0–1) and content boxes in canvas % with their mean colours. Works on layouts over a plain background (e.g. 3 rounded panels on black); with a full-bleed photo background share is low and boxes are unreliable — use measure_regions instead.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | Default: a settled frame at 40% of the video. |
+| tolerance | number | Max per-channel difference still counted as background (default 24). |
+| analysisWidth | number | Decode width in px, 64–1440 (default 720). |
+
+## measure_edges_over_time
+
+Track where content starts and ends along one scanline, frame by frame — the way to measure an entrance: a panel growing up from a pinned bottom (axis "y", at = the panel's centre x %), a bar wiping in from the left (axis "x", at = its row y %). Each sample gives first/last (canvas %) of the non-background content plus every run. Frame-accurate decode; default sampleFps = the video fps (max 30), at most 150 samples. Feed first/last over time into keyframes (and later fit_easing).
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| axis\* | string | one of: `x`, `y` |
+| at\* | number | Scanline position in canvas % (x % for axis "y", y % for axis "x"). |
+| startSec | number | Default 0. |
+| endSec | number | Default startSec + 1 s. |
+| sampleFps | number | 1–60 (default: video fps, max 30). |
+| background | string | #RRGGBB background; default: detected from the last sampled frame border. |
+| tolerance | number | Max per-channel difference counted as background (default 24). |
+| analysisWidth | number | Decode width in px, 64–1440 (default 720). |
+
 ## measure_loudness
 
 EBU R128 loudness measurement on a mono PCM buffer. Returns integrated LUFS, max short-term LUFS, true-peak dBTP, and gated-block count.
@@ -212,6 +374,48 @@ EBU R128 loudness measurement on a mono PCM buffer. Returns integrated LUFS, max
 | --- | --- | --- |
 | samplesBase64\* | string | Base64-encoded Float32Array of mono samples in [-1, 1]. |
 | sampleRate\* | number |  |
+
+## measure_regions
+
+Measure elements in one reference frame by colour: for each region, the bounding box (canvas %), centre, coverage and mean colour (#hex) of the pixels inside its colour range. Give a colorRange ({rLo..bHi} 0–255) or a color "#RRGGBB" + tolerance, and narrow with searchRect / excludeRect (canvas %). Example: white title text → { name:"title", colorRange:{rLo:200,gLo:200,bLo:200}, searchRect:{x:0,y:60,w:100,h:30} }. Use the bbox for a layer's position/size and meanColor for its colour. precision:"full" re-measures every found region at the source resolution (bbox to the source pixel, 3-decimal canvas %) and averages its colour away from anti-aliased edges; give expectColor to get deltaE (CIEDE2000: ≈1 just noticeable, ≤2 a match).
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | Default 0. |
+| analysisWidth | number | Decode width in px, 64–1440 (default 720). |
+| precision | string | one of: `analysis`, `full` — Default "analysis". |
+| regions\* | array |  |
+
+## measure_shape
+
+Measure one card, panel, pill or box to a fraction of a pixel at the source resolution: give a canvas-% rect that contains just that shape with background around it. Returns fill vs outline, the outer box (3-decimal canvas % and sub-pixel source px, read from the anti-aliased edges), the corner radius of each corner (px and relative to the shorter side: 0.5 = full pill ends, 0 = square), the outline stroke width, the clean fill/stroke colour and background (#hex, away from edge bleed) and, with expectColor, deltaE (CIEDE2000). Best on flat or gently varying colours; a photo inside a panel still gives the box but a less certain radius — use cornerRadius.consensusPx (corners that fit cleanly; each corner carries fitRmsPx).
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | Default 0. |
+| rect\* | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| tolerance | number | Max per-channel difference counted as background (default 24). |
+| expectColor | string | #RRGGBB the shape should be — adds deltaE. |
+
+## measure_text_reveal
+
+Time a text entrance letter by letter: give the text area (canvas % rect), the settled text colour, a startSec BEFORE the text appears and an endSec after it has settled. Each letter (split by the gaps between glyphs) is scored frame by frame between how it looked before and after, so typewriter pops, fades and wipes all work, over a plain or a photo background. Returns per-letter appearSec / fullSec (interpolated between frames), charStaggerMs (straight-line fit of appear time over letter index — the editor typewriter's charStagger, robust to frame quantisation) and charStaggerMedianMs, glyphRiseMs, first / last letter times and the style: "glyph" (typewriter), "fade", "wipe" or "all-at-once". Letters that touch (tight kerning, scripts) count as one cluster — compare glyphCount with the text.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| rect\* | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| color\* | string | #RRGGBB of the settled text. |
+| tolerance | number | Max per-channel difference counted as text (default 30). |
+| startSec\* | number | A time before the text appears. |
+| endSec\* | number | A time after the text has fully settled. |
+| sampleFps | number | 1–60 (default: the video fps, max 30). |
+| analysisWidth | number | Decode width, 64–1440 (default 1440). |
 
 ## migrate_template
 
@@ -250,6 +454,15 @@ Capture a STRIP of evenly-spaced frames across a time range and return them as l
 | format | string | one of: `png`, `jpg` |
 | quality | number |  |
 
+## probe_reference_video
+
+Read a reference video's basic facts on the device: display width/height (rotation applied), aspect (e.g. "16:9"), fps, durationSec, hasAudio, codec. Step one of recreating a video as a template — match the project and export settings to these numbers.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+
 ## query_codec_support
 
 Check whether a given video or audio codec is supported on the target platform + device class. Returns {supported, reason?}.
@@ -260,6 +473,52 @@ Check whether a given video or audio codec is supported on the target platform +
 | codec\* | string |  |
 | platform\* | string | one of: `ios`, `android` |
 | deviceClass | string |  |
+
+## reference_contact_sheet
+
+One tiled JPEG of a reference video so you can SEE its structure (scenes, layout, entrances) in a single image. Samples startSec→endSec at `fps` (default 2; use 10–15 over the first 1–2 s to see an intro animation), at most 64 tiles, tiles read left→right then top→bottom. The text block maps every tile index to its timeSec. Use reference_frame to zoom into one moment.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| startSec | number | Default 0. |
+| endSec | number | Default: end of the video. |
+| fps | number | Samples per second, 0.1–15 (default 2). |
+| cols | number | Tiles per row (default: fits the tile count, max 10). |
+| maxWidth | number | Sheet width in px, 256–2048 (default 1024). |
+
+## reference_frame
+
+One frame of a reference video (or the reference image) as a JPEG, optionally cropped to a canvas-% rectangle to zoom into a detail (a label, a corner radius, a stroke). The decode is frame-accurate. maxWidth defaults to 768 px to keep the result small.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| timeSec | number | Default 0. |
+| crop | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| maxWidth | number | 64–1440 (default 768). |
+
+## refine_to_reference
+
+Close the last gap automatically (render-and-compare): nudges a few bounded parameters of 1–4 layers — x / y (canvas %), scale, fontSize, letterSpacing, rotation — renders each candidate on the live editor canvas (fast preview capture, no export) at 1–6 reference times, scores it with FLIP against the reference inside rect (minus ignoreRects), and keeps the best (bounded Nelder–Mead, budget evaluations, default 40). Changes are relative to the layer as it is and also shift / scale its keyframe tracks, so animated layers move as a whole. Ranges default to ±2 % position, ±10 % size, ±4 pt spacing, ±3°. Start from a measured build (this refines, it does not search widely). apply:true (default) writes the best patch; the result has before / after scores, the patches and the original values. Each evaluation takes about one canvas capture per time; confirm the result with compare_to_reference (export-accurate). Needs the editor open on the project.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| layerIds\* | array | 1–4 layer ids. |
+| times\* | array | 1–6 reference times (s) that show the layers settled or mid-move. |
+| oursTimes | array | Matching project times (default = times). |
+| params | array | Default: x, y, fontSize for text; x, y, scale otherwise. |
+| ranges | object | Half-range per parameter (x / y %, size factors as 0.1 = ±10 %, pt, degrees). |
+| rect | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| ignoreRects | array |  |
+| budget | number | Max candidate renders (default 40, max 150). |
+| analysisWidth | number | Judge width in px, 64–1440 (default 320). |
+| ppd | number | FLIP's pixels per degree (default 67). |
+| apply | boolean | Write the best patch (default true). |
 
 ## remove_layer
 
@@ -357,12 +616,22 @@ Apply a 3D LUT (color lookup table) to an image or video layer. `id` is the LUT 
 
 ## set_text_font
 
-Set the font of an existing text layer (Fonts tab). fontFamily is a font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"). Bundled ids are validated; a font not in the bundled set is still accepted (Google Fonts load at runtime) and flagged in the response. Clears nothing — use list_fonts to discover ids.
+Set the font of an existing text layer (Fonts tab). fontFamily is a bundled font id from list_fonts (e.g. "helvetica-neue", "futura", "georgia"), a Google font id ("gf:montserrat:800", "gf:barlow-condensed:800italic"), or a plain Google family name ("Bebas Neue" — the layer's current weight / italic picks the cut). A Google face that is not on the device yet is downloaded and registered before the layer changes, so the canvas and the export both draw it. The response carries the resolved id and a status (bundled / registered / downloaded / unresolved — unresolved means the system face draws).
 
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
 | fontFamily\* | string |  |
+
+## set_typewriter
+
+Enable a character-by-character typewriter reveal on a text layer. charDelayMs sets how fast each character appears (30-80 ms = human-feeling; lower = robotic-fast). Pass charDelayMs=0 to clear.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| charDelayMs | number |  |
+| startDelayMs | number |  |
 
 ## submit_template
 
@@ -380,9 +649,30 @@ Snapshot the currently-open project, bundle its local file:// assets into an .ec
 | previewVideoUri | string | Optional local file:// URI for a rendered demo MP4 to show with the Community template. |
 | stripPrivateMedia | boolean | Defaults true: remove video/image/audio source URIs before sharing while preserving masks, effects, keyframes and layout. Set false only for media explicitly intended to be public. |
 
+## suggest_fixes
+
+Turn the last compare_to_reference result into update_layer patches for the elements that failed a check and carry a layerId: position (canvas %) recentred on the reference, fontSize (text) or scale / scaleX / scaleY by the measured size ratio, and textColor set to the reference colour. One step toward the reference — apply, then compare again.
+
+No parameters.
+
+## track_element
+
+Follow a textured element as it slides — a photo panning inside a frame, a card moving in, a Ken Burns drift, a camera pan — by sub-pixel registration of each sample against the previous one, steps added up (windowed phase correlation, then Lucas–Kanade; translation only, no rotation / zoom). rect (canvas %) is the area at startSec; with follow (default) the window moves with the element, so moves larger than the rect still follow; follow:false keeps the window fixed to measure content panning inside a frame. Each sample: dx / dy from the start (canvas %, and analysis px), the rect's new x / y, and peak (0–1 match strength of that step; under ~0.1 the step is not trustworthy). Feed x / y over time into fit_easing. For flat graphics with clear edges, measure_edges_over_time is simpler.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri | string | Local file:// URI (or absolute path) of the reference video or image on the device. |
+| layerId | string | Use the media of this video/image layer of the open project instead of a uri. |
+| rect\* | object | Canvas-% rectangle, top-left origin: { x, y, w, h } each 0–100. |
+| follow | boolean | Move the window with the element (default true). false keeps it fixed — content panning inside a frame. |
+| startSec | number | Default 0. |
+| endSec | number | Default startSec + 1 s. |
+| sampleFps | number | 1–60 (default: video fps, max 30). |
+| analysisWidth | number | Decode width in px, 64–1440 (default 720). |
+
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# ExpoCut effects catalog (list_effects, 224 entries)
+# ExpoCut effects catalog (list_effects, 270 entries)
 
 Generated from the live `list_effects` output. Columns: id (pass as `effectId`), name, scope, param keys (ranges and defaults come from `get_effect_schema { id }`), preset count. Read this when you need an effect id without calling `list_effects`; still call `get_effect_schema { id }` before writing `fxParams` or `params`.
 
@@ -32,6 +32,7 @@ Which setter takes the id depends on `scope`:
 | `bounceIn` | Bounce In | layer | speed, intensity | 0 |
 | `springEntrance` | Spring | layer | preset, x1, y1, x2, y2, easeReadout, stiffness, damping, mass, buttonSize, borderRadius | 4 |
 
+
 ## exit (9) — scope: layer
 
 | id | name | scope | params | presets |
@@ -45,6 +46,7 @@ Which setter takes the id depends on `scope`:
 | `swirlOut` | Swirl Out | layer | speed, intensity | 0 |
 | `sinkDown` | Sink Down | layer | speed, intensity | 0 |
 | `shrinkOut` | Shrink Out | layer | speed, intensity | 0 |
+
 
 ## motion (31) — scope: layer
 
@@ -82,6 +84,7 @@ Which setter takes the id depends on `scope`:
 | `ping` | Ping | layer | speed, intensity | 0 |
 | `tickTock` | Tick Tock | layer | speed, intensity | 0 |
 
+
 ## style (3) — scope: filter, layer
 
 | id | name | scope | params | presets |
@@ -90,6 +93,7 @@ Which setter takes the id depends on `scope`:
 | `twinkle` | Twinkle | layer | speed, intensity | 0 |
 | `cinematicbars` | Cinematic Bars | filter | edgeDirection, speed, coverage, barColor, reverse, loop | 6 |
 
+
 ## glitch (3) — scope: layer
 
 | id | name | scope | params | presets |
@@ -97,6 +101,7 @@ Which setter takes the id depends on `scope`:
 | `glitch` | Glitch | layer | speed, intensity | 0 |
 | `rgbSplit` | RGB Split | layer | speed, intensity | 0 |
 | `flicker` | Flicker | layer | speed, intensity | 0 |
+
 
 ## text (8) — scope: filter, layer
 
@@ -111,6 +116,7 @@ Which setter takes the id depends on `scope`:
 | `glitchText` | Glitch | filter | speed, amount, rgbSplit, rows | 2 |
 | `gradientText` | Gradient | filter | color1, color2, angle, animate | 2 |
 
+
 ## sticker (8) — scope: layer
 
 | id | name | scope | params | presets |
@@ -124,10 +130,48 @@ Which setter takes the id depends on `scope`:
 | `bounceCards` | Bounce Cards | layer | distance, direction, stagger, stiffness, damping, mass | 2 |
 | `spotlightCard` | Spotlight | layer | spotColor, spotSize, softness, speed, path | 2 |
 
-## filter (30) — scope: filter
+
+## filter (67) — scope: filter
 
 | id | name | scope | params | presets |
 | --- | --- | --- | --- | --- |
+| `compoundblur` | Compound Blur | filter | radius, mapZoom, mapChannel, invert, floorLevel, gamma, intensity | 6 |
+| `displacementmap` | Displacement Map | filter | amount, scaleX, scaleY, mapZoom, mapChannel, lumaMode, edgeFade, intensity | 6 |
+| `dropshadow` | Drop Shadow | filter | offsetX, offsetY, blur, shadowColor, shadowOpacity, intensity | 6 |
+| `invert` | Invert | filter | amount, lumaOnly, intensity | 5 |
+| `morphology` | Choke & Spread | filter | morphOp, radius, intensity | 6 |
+| `skinsmooth` | Skin Smooth | filter | amount, radius, detail, regionOn, centerX, centerY, width, height, feather, intensity | 5 |
+| `datamosh` | Datamosh | filter | blockSize, drift, bleed, threshold, seed, intensity | 5 |
+| `frostedglass` | Frosted Glass | filter | roughness, detail, intensity | 4 |
+| `refraction` | Refraction | filter | amount, scale, speed, chroma, intensity | 4 |
+| `turbulentdisplace` | Turbulent Displace | filter | amount, scale, speed, verticalBias, intensity | 4 |
+| `dreamglow` | Dream Glow | filter | radius, amount, contrast, intensity | 4 |
+| `innerglow` | Inner Glow | filter | glowColor, radius, gain, intensity | 4 |
+| `outerglow` | Outer Glow | filter | glowColor, radius, gain, intensity | 5 |
+| `veilingglare` | Veiling Glare | filter | radius, threshold, gain, intensity | 4 |
+| `ghosting` | Lens Ghosts | filter | tint, spacing, threshold, gain, intensity | 4 |
+| `lensdirt` | Lens Dirt | filter | scale, threshold, gain, coverage, intensity | 4 |
+| `streakfilter` | Streak Filter | filter | tint, angle, amount, threshold, gain, intensity | 5 |
+| `starfilter` | Star Filter | filter | points, rotation, amount, threshold, gain, intensity | 5 |
+| `diffusion` | Diffusion | filter | radius, threshold, bloom, lift, intensity | 5 |
+| `medianblur` | Median Blur | filter | radius, intensity | 4 |
+| `pathblur` | Path Blur | filter | amount, startX, startY, ctrlX, ctrlY, endX, endY, intensity | 4 |
+| `smartblur` | Smart Blur | filter | radius, edgeKeep, intensity | 3 |
+| `surfaceblur` | Surface Blur | filter | radius, threshold, intensity | 3 |
+| `bilateral` | Bilateral Blur | filter | radius, sigmaColor, intensity | 4 |
+| `lensblur` | Lens Blur | filter | radius, blades, bladeRotation, aspect, highlightBoost, highlightThreshold, maskMode, focusCenterX, focusCenterY, focusRange, focusFeather, maskAngle, intensity | 8 |
+| `boxblur` | Box Blur | filter | radius, intensity | 5 |
+| `directionalblur` | Directional Blur | filter | angle, amount, intensity | 5 |
+| `radialblur` | Radial Blur | filter | amount, mode, centerX, centerY, intensity | 5 |
+| `twirl` | Twirl | filter | angle, radius, centerX, centerY, intensity | 4 |
+| `bulge` | Bulge | filter | strength, radius, centerX, centerY, intensity | 4 |
+| `chromasmear` | Chroma Smear | filter | amount, intensity | 4 |
+| `clarity` | Clarity | filter | amount, radius, intensity | 4 |
+| `dehaze` | Dehaze | filter | hazeColor, amount, intensity | 4 |
+| `channelblur` | Channel Blur | filter | radiusR, radiusG, radiusB, intensity | 4 |
+| `censorblur` | Censor | filter | centerX, centerY, width, height, feather, pixelate, cellSize, blurRadius, intensity, centerX2, centerY2, width2, height2, centerX3, centerY3, width3, height3, centerX4, centerY4, width4, height4 | 4 |
+| `anamorphicflare` | Anamorphic Flare | filter | tint, threshold, amount, gain, intensity | 4 |
+| `lensdistortion` | Lens Distortion | filter | k1, k2, zoom, intensity | 4 |
 | `griddistortion` | Grid Distort | filter | speed, strength, scale | 8 |
 | `noisefilter` | Noise | filter | intensity | 8 |
 | `ditherfilter` | Dither | filter | levels, scale | 7 |
@@ -159,10 +203,19 @@ Which setter takes the id depends on `scope`:
 | `halation` | Halation | filter | threshold, radius, intensity, softness, haloTint | 5 |
 | `gateweave` | Gate Weave | filter | amount, speed, rotation, flicker | 5 |
 
-## generative (51) — scope: background
+
+## generative (58) — scope: background
 
 | id | name | scope | params | presets |
 | --- | --- | --- | --- | --- |
+| `turbulence` | Turbulence | background | transparentBg, noiseType, baseFrequency, octaves, seed, speed, mono, tint, opacity | 7 |
+| `christmaslights` | String Lights | background | transparentBg, tintA, tintB, bulbs, sag, height, size, blink, opacity | 4 |
+| `fireworks` | Fireworks | background | transparentBg, tintA, tintB, sky, rainbow, density, burstSize, gravity, trail, speed, opacity | 5 |
+| `fractalzoom` | Fractal Zoom | background | transparentBg, colorA, colorB, fractal, rainbow, bands, depth, iterations, cycle, speed, opacity | 5 |
+| `lightorbs` | Light Orbs | background | transparentBg, tintA, tintB, count, size, speed, softness, opacity | 4 |
+| `firefly` | Fireflies | background | transparentBg, tint, count, size, speed, blink, opacity | 4 |
+| `snowoverlay` | Snow | background | transparentBg, tint, count, size, speed, wind, opacity | 4 |
+| `dustparticles` | Dust Particles | background | transparentBg, tint, count, size, speed, drift, opacity | 4 |
 | `aurora` | Aurora | background | colorStops, amplitude, blend, speed | 11 |
 | `plasma` | Plasma | background | color, speed, scale, opacity | 10 |
 | `silk` | Silk | background | color, speed, scale | 10 |
@@ -188,6 +241,7 @@ Which setter takes the id depends on `scope`:
 | `driftsmoke` | Drifting Smoke | background | transparentBg, color1, color2, speed, scale, opacity | 4 |
 | `softclouds` | Soft Clouds | background | transparentBg, skyTop, skyBottom, cloudColor, speed, coverage, opacity | 4 |
 | `bokehdrift` | Bokeh Drift | background | transparentBg, tint, speed, density, opacity | 4 |
+| `glitterfield` | Glitter Field | background | transparentBg, tint, speed, density, size, clump, twinkle, opacity | 6 |
 | `meshgradient` | Mesh Gradient | background | transparentBg, c1, c2, c3, c4, speed, opacity | 4 |
 | `liquidflow` | Liquid Flow | background | transparentBg, speed, scale, hueShift, saturation, opacity | 4 |
 | `starfield` | Twinkling Stars | background | transparentBg, tint, speed, density, opacity | 4 |
@@ -215,72 +269,74 @@ Which setter takes the id depends on `scope`:
 | `blasting` | Blasting | background | transparentBg, hue, rayCount, burstSpeed, speed, intensity, opacity | 4 |
 | `tapindicator` | Tap Indicator | background | transparentBg, ringColor, speed, maxRadius, dotSize, opacity | 6 |
 
+
 ## transition (62) — scope: background, transition
 
-| id | name | scope | params | presets | in list_transitions |
-| --- | --- | --- | --- | --- | --- |
-| `pixeltransition` | Pixel | transition | gridSize | 7 | no |
-| `lightningflash` | Lightning | transition | flashColor | 5 | no |
-| `lightraysflash` | Light Rays | transition | flashColor, rays | 6 | no |
-| `glaresweep` | Glare Sweep | transition | glareColor, angle, softness | 7 | no |
-| `liquidwipe` | Liquid Wipe | background | transparentBg, revealOnly, useTexture, fillColors, rimColors, duration, angle, waviness, rimWidth, opacity | 5 | yes |
-| `inkdissolve` | Ink Dissolve | background | transparentBg, revealOnly, useTexture, inkColors, duration, scale, softness, edgeDark, opacity | 4 | yes |
-| `slicewipe` | Slice Wipe | background | transparentBg, revealOnly, useTexture, fillColors, duration, angle, bands, stagger, streaks, opacity | 4 | yes |
-| `tileflip` | Tile Flip | background | transparentBg, revealOnly, useTexture, fillColors, duration, cols, stagger, shading, opacity | 4 | yes |
-| `mosaicshatter` | Mosaic Shatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, tiles, opacity | 4 | yes |
-| `radialripple` | Radial Ripple | background | transparentBg, fillColors, rimColors, duration, bands, rimWidth, centerX, centerY, opacity | 5 | yes |
-| `barwash` | Bar Wash | background | transparentBg, barColors, washColors, duration, bars, angle, marble, opacity | 4 | yes |
-| `swirlsmoke` | Swirl Smoke | background | transparentBg, smokeColors, duration, swirl, scale, softness, opacity | 4 | yes |
-| `panelstack` | Panel Stack | background | transparentBg, fillColors, duration, panels, stagger, shadowDark, angle, opacity | 5 | yes |
-| `hexcells` | Hex Cells | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, hexCount, opacity | 2 | yes |
-| `diamondgrid` | Diamond Grid | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, gridCount, opacity | 2 | yes |
-| `starburstwipe` | Starburst Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, points, opacity | 2 | yes |
-| `venetianblinds` | Venetian Blinds | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bladeCount, stagger, opacity | 2 | yes |
-| `spiralwipe` | Spiral Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, turns, opacity | 2 | yes |
-| `irisbloom` | Iris Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, petals, petalAmt, opacity | 2 | yes |
-| `rgbsplitstatic` | RGB Split Static | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rows, opacity | 2 | yes |
-| `scanrollover` | Scan Rollover | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, jitterAmt, opacity | 2 | yes |
-| `blockdisplace` | Block Displace | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, blocks, opacity | 2 | yes |
-| `dataglitchbars` | Data Glitch Bars | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bars, barFreq, opacity | 2 | yes |
-| `pixelsortwipe` | Pixel Sort Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, sortFreq, opacity | 2 | yes |
-| `noiseburst` | Noise Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 | yes |
-| `inkbloom` | Ink Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bloomFreq, opacity | 2 | yes |
-| `paintdrip` | Paint Drip | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, columns, opacity | 2 | yes |
-| `dropletsplash` | Droplet Splash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 | yes |
-| `lavamelt` | Lava Melt | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, meltFreq, opacity | 2 | yes |
-| `marbleswirl` | Marble Swirl | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, twist, veinFreq, opacity | 2 | yes |
-| `fogcreep` | Fog Creep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, fogFreq, opacity | 2 | yes |
-| `glassshatter` | Glass Shatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, shards, opacity | 2 | yes |
-| `confettiburst` | Confetti Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, pieces, opacity | 2 | yes |
-| `sandscatter` | Sand Scatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, grainScale, opacity | 2 | yes |
-| `sparkdissolve` | Spark Dissolve | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 | yes |
-| `shardburst` | Shard Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, wedges, opacity | 2 | yes |
-| `starfieldwarp` | Starfield Warp | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streaks, opacity | 2 | yes |
-| `lensflarewipe` | Lens Flare Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, flareAngle, opacity | 2 | yes |
-| `prismsplit` | Prism Split | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, prismAngle, opacity | 2 | yes |
-| `sunrayburst` | Sun Ray Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayCount, opacity | 2 | yes |
-| `lightstreak` | Light Streak | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakRows, opacity | 2 | yes |
-| `bokehblurwipe` | Bokeh Blur Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bokehDensity, opacity | 2 | yes |
-| `godraywipe` | God Ray Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, shaftSpread, opacity | 2 | yes |
-| `paperfold` | Paper Fold | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, folds, opacity | 2 | yes |
-| `fabricripple` | Fabric Ripple | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, weave, opacity | 2 | yes |
-| `leafscatter` | Leaf Scatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, leaves, opacity | 2 | yes |
-| `frostbloom` | Frost Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, frostScale, opacity | 2 | yes |
-| `firesweep` | Fire Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, fireFreq, opacity | 2 | yes |
-| `cloudwash` | Cloud Wash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, cloudFreq, opacity | 2 | yes |
-| `whippan` | Whip Pan | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakFreq, startAlpha, opacity | 0 | yes |
-| `crosszoom` | Cross Zoom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayFreq, flash, startAlpha, opacity | 0 | yes |
-| `spinblur` | Spin Blur | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakFreq, spin, startAlpha, opacity | 0 | yes |
-| `chromaflash` | Chroma Flash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayFreq, split, startAlpha, opacity | 0 | yes |
-| `filmburn` | Film Burn | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, burnFreq, startAlpha, opacity | 0 | yes |
-| `glowfade` | Glow Fade | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, glowFreq, startAlpha, opacity | 0 | yes |
-| `rackfocus` | Rack Defocus | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bokehCount, startAlpha, opacity | 0 | yes |
-| `anamorphic` | Anamorphic Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, flareBoost, startAlpha, opacity | 0 | yes |
-| `heartmask` | Heart Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 | yes |
-| `starmask` | Star Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, points, startAlpha, opacity | 0 | yes |
-| `clocksweep` | Clock Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 | yes |
-| `polkadots` | Polka Dots | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, dotCount, startAlpha, opacity | 0 | yes |
-| `barndoors` | Barn Doors | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 | yes |
+| id | name | scope | params | presets |
+| --- | --- | --- | --- | --- |
+| `pixeltransition` | Pixel | transition | gridSize | 7 |
+| `lightningflash` | Lightning | transition | flashColor | 5 |
+| `lightraysflash` | Light Rays | transition | flashColor, rays | 6 |
+| `glaresweep` | Glare Sweep | transition | glareColor, angle, softness | 7 |
+| `liquidwipe` | Liquid Wipe | background | transparentBg, revealOnly, useTexture, fillColors, rimColors, duration, angle, waviness, rimWidth, opacity | 5 |
+| `inkdissolve` | Ink Dissolve | background | transparentBg, revealOnly, useTexture, inkColors, duration, scale, softness, edgeDark, opacity | 4 |
+| `slicewipe` | Slice Wipe | background | transparentBg, revealOnly, useTexture, fillColors, duration, angle, bands, stagger, streaks, opacity | 4 |
+| `tileflip` | Tile Flip | background | transparentBg, revealOnly, useTexture, fillColors, duration, cols, stagger, shading, opacity | 4 |
+| `mosaicshatter` | Mosaic Shatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, tiles, opacity | 4 |
+| `radialripple` | Radial Ripple | background | transparentBg, fillColors, rimColors, duration, bands, rimWidth, centerX, centerY, opacity | 5 |
+| `barwash` | Bar Wash | background | transparentBg, barColors, washColors, duration, bars, angle, marble, opacity | 4 |
+| `swirlsmoke` | Swirl Smoke | background | transparentBg, smokeColors, duration, swirl, scale, softness, opacity | 4 |
+| `panelstack` | Panel Stack | background | transparentBg, fillColors, duration, panels, stagger, shadowDark, angle, opacity | 5 |
+| `hexcells` | Hex Cells | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, hexCount, opacity | 2 |
+| `diamondgrid` | Diamond Grid | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, gridCount, opacity | 2 |
+| `starburstwipe` | Starburst Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, points, opacity | 2 |
+| `venetianblinds` | Venetian Blinds | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bladeCount, stagger, opacity | 2 |
+| `spiralwipe` | Spiral Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, turns, opacity | 2 |
+| `irisbloom` | Iris Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, petals, petalAmt, opacity | 2 |
+| `rgbsplitstatic` | RGB Split Static | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rows, opacity | 2 |
+| `scanrollover` | Scan Rollover | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, jitterAmt, opacity | 2 |
+| `blockdisplace` | Block Displace | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, blocks, opacity | 2 |
+| `dataglitchbars` | Data Glitch Bars | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bars, barFreq, opacity | 2 |
+| `pixelsortwipe` | Pixel Sort Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, sortFreq, opacity | 2 |
+| `noiseburst` | Noise Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 |
+| `inkbloom` | Ink Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bloomFreq, opacity | 2 |
+| `paintdrip` | Paint Drip | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, columns, opacity | 2 |
+| `dropletsplash` | Droplet Splash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 |
+| `lavamelt` | Lava Melt | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, meltFreq, opacity | 2 |
+| `marbleswirl` | Marble Swirl | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, twist, veinFreq, opacity | 2 |
+| `fogcreep` | Fog Creep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, fogFreq, opacity | 2 |
+| `glassshatter` | Glass Shatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, shards, opacity | 2 |
+| `confettiburst` | Confetti Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, pieces, opacity | 2 |
+| `sandscatter` | Sand Scatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, grainScale, opacity | 2 |
+| `sparkdissolve` | Spark Dissolve | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, opacity | 2 |
+| `shardburst` | Shard Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, wedges, opacity | 2 |
+| `starfieldwarp` | Starfield Warp | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streaks, opacity | 2 |
+| `lensflarewipe` | Lens Flare Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, flareAngle, opacity | 2 |
+| `prismsplit` | Prism Split | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, prismAngle, opacity | 2 |
+| `sunrayburst` | Sun Ray Burst | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayCount, opacity | 2 |
+| `lightstreak` | Light Streak | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakRows, opacity | 2 |
+| `bokehblurwipe` | Bokeh Blur Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bokehDensity, opacity | 2 |
+| `godraywipe` | God Ray Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, shaftSpread, opacity | 2 |
+| `paperfold` | Paper Fold | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, folds, opacity | 2 |
+| `fabricripple` | Fabric Ripple | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, weave, opacity | 2 |
+| `leafscatter` | Leaf Scatter | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, leaves, opacity | 2 |
+| `frostbloom` | Frost Bloom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, frostScale, opacity | 2 |
+| `firesweep` | Fire Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, fireFreq, opacity | 2 |
+| `cloudwash` | Cloud Wash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, cloudFreq, opacity | 2 |
+| `whippan` | Whip Pan | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakFreq, startAlpha, opacity | 0 |
+| `crosszoom` | Cross Zoom | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayFreq, flash, startAlpha, opacity | 0 |
+| `spinblur` | Spin Blur | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, streakFreq, spin, startAlpha, opacity | 0 |
+| `chromaflash` | Chroma Flash | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, rayFreq, split, startAlpha, opacity | 0 |
+| `filmburn` | Film Burn | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, burnFreq, startAlpha, opacity | 0 |
+| `glowfade` | Glow Fade | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, glowFreq, startAlpha, opacity | 0 |
+| `rackfocus` | Rack Defocus | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, bokehCount, startAlpha, opacity | 0 |
+| `anamorphic` | Anamorphic Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, flareBoost, startAlpha, opacity | 0 |
+| `heartmask` | Heart Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 |
+| `starmask` | Star Wipe | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, points, startAlpha, opacity | 0 |
+| `clocksweep` | Clock Sweep | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 |
+| `polkadots` | Polka Dots | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, dotCount, startAlpha, opacity | 0 |
+| `barndoors` | Barn Doors | background | transparentBg, revealOnly, useTexture, colorA, colorB, duration, startAlpha, opacity | 0 |
+
 
 ## light-leak (1) — scope: background
 
@@ -288,12 +344,12 @@ Which setter takes the id depends on `scope`:
 | --- | --- | --- | --- | --- |
 | `lightleak` | Light Leak | background | presetId, intensity, blendHint | 0 |
 
+
 ## none (1) — scope: layer
 
 | id | name | scope | params | presets |
 | --- | --- | --- | --- | --- |
 | `none` | None | layer | — | 0 |
-
 
 # Video effects (list_video_effects, 77 entries)
 

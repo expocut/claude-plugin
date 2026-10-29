@@ -7,7 +7,7 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_caption_layer_from_audio
 
-Transcribe an audio file and create a transcript layer with the segments populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent). The layer's duration is derived from the last segment's end time.
+Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. The layer's duration is derived from the last segment's end time.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Transcribe an audio file and create a transcript layer with the segments populat
 
 ## add_stock_music_layer
 
-Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure.
+Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure. The audio lands on a new row at the bottom of the timeline, below every picture layer.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ Set the track-level volume multiplier (0..2.5).
 
 ## transcribe_audio
 
-Transcribe an audio file using on-device Whisper. Returns time-stamped text segments. Requires the Whisper model to be downloaded already (open the app's transcribe panel to download). Default model: "tiny" — faster but less accurate; pass "base" for better accuracy at the cost of speed.
+Transcribe an audio file using on-device Whisper. Returns time-stamped text segments, each with real per-word timings (words[].t0/t1, ms) when the engine produced them. Requires the Whisper model to be downloaded already (open the app's transcribe panel to download). Default model: "tiny" — faster but less accurate; pass "base" for better accuracy at the cost of speed.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ Parse a TTS script WITHOUT synthesising. Returns the segment list — each segme
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |

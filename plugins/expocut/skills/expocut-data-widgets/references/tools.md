@@ -5,6 +5,19 @@
 Exact names, parameters and enums of every tool this skill mentions. `*` marks a required parameter.
 Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is milliseconds.
 
+## add_audio_layer
+
+Add an audio layer from any local file:// URI (music, SFX, recordings). For TTS narration specifically use tts_add_audio_layer which generates the WAV first. duration is required (the audio file's length is not auto-detected here). The audio lands on a new row at the bottom of the timeline, below every picture layer.
+
+| param | type | notes |
+| --- | --- | --- |
+| uri\* | string |  |
+| name | string |  |
+| mediaOffsetSec | number |  |
+| startTime | number |  |
+| duration\* | number |  |
+| volume | number |  |
+
 ## add_device_mockup
 
 Add a clean-room device-frame overlay (phone / tablet / browser) with a TRANSPARENT screen — the "phone mockup" for showcase / "works on any screen" shots. Place a video or image layer BEHIND it (higher trackIndex) at the returned screen rect so it shows through. Generated as an SVG and rendered + exported via the SVG layer pipeline — no native work. Sized as a % of the canvas (aspect-correct from the open project).
@@ -21,6 +34,27 @@ Add a clean-room device-frame overlay (phone / tablet / browser) with a TRANSPAR
 | duration | number | seconds; default 5 |
 | opacity | number | 0..1 |
 | rotation | number | degrees |
+
+## add_html_layer
+
+Add an "html" layer that loads a remote URL or raw HTML/JS and renders it LIVE in the editor canvas in a sandboxed browser view (an embed, a live dashboard, a CodePen-style snippet). The page has no bridge back into the app and URL mode is https-only. viewportMode (phone/tablet/desktop, default phone) forces the page's CSS viewport width, same as a browser device toolbar — a responsive site renders its mobile vs. desktop layout accordingly, in both the live canvas and the export. MP4 export records the page frame by frame on the same virtual clock as the canvas, so scripted interactions (set_html_interactions) and the page's own animations play in the video. Page audio is silent: Web Audio runs on that clock (AudioContext always running, sources end on time, analysers read silence) and media play() never stalls the page. With a music layer whose beats were detected (detect_beats), the page gets window.__expocut.beats (ms from the layer start), __expocut.bpm and an "expocut:beat" event at every beat. html layers are excluded from the CDN template-submission pipeline. PLACEMENT: x/y are the TOP-LEFT corner in canvas % (default 0/0); the unscaled box is the 150 pt design square = get_canvas_info.layerBaseWidthPct of the canvas width. Use set_html_source to change the source or viewportMode afterwards — never update_layer/update_widget_config. Frame it in a device with set_html_mockup and move a 3D camera with set_html_camera. transparent: true clears the page's own html/body background so layers below show through wherever the page paints nothing (canvas and MP4 alpha; for a page without a device frame). session: true loads the page with the app's saved web session — cookies and site storage — so a site the user signed in to in the app (HTML Studio → Sign in) shows signed in, also after an app restart; the user must do the signing in, an agent cannot. Off (default): no site storage.
+
+| param | type | notes |
+| --- | --- | --- |
+| sourceType\* | string | one of: `url`, `inline` |
+| url | string | https: URL. Required when sourceType is "url". |
+| html | string | Raw HTML document/fragment. Required when sourceType is "inline". Max 512 KB. |
+| name | string |  |
+| startTime | number | seconds |
+| duration | number | seconds; default 5 |
+| x | number | Top-left x percent 0..100 |
+| y | number | Top-left y percent 0..100 |
+| scale | number |  |
+| rotation | number | degrees |
+| opacity | number | 0..1 |
+| viewportMode | string | one of: `phone`, `tablet`, `desktop` — default phone |
+| transparent | boolean | default false |
+| session | boolean | default false |
 
 ## add_lottie_layer
 
@@ -74,7 +108,7 @@ Add a shape-widget layer: rows of shapes (1–8 per row) with an animation mode.
 
 ## add_text_layer
 
-Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text block in canvas % (fullWidth pins x=0). Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
+Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text auto-fits the canvas regardless of aspect ratio (9:16, 16:9, 1:1) — perfect for title cards. x/y are the TOP-LEFT corner of the text LAYER BOX in canvas % (fullWidth pins x=0). Every layer box is at least 60 × 40 pt with its content centred, so a block shorter than 40 pt (a small one-line label) draws lower than y — by (40 − block) / 2 pt, about 7 % of a 16:9 canvas — and an intrinsic-width run narrower than 60 pt is centred sideways the same way. The response reports this as blockTopPct / minBoxOffsetPct; subtract the offset from y to land a label exactly. Use verticalAnchor="top|center|bottom" instead of computing y: it places the block top at 12 %, the glyph centre at 50 %, or the block bottom at 88 % on any aspect, with that offset already taken out. startTime/duration are seconds. Use transitionIn/Out (e.g. "fade", "scale") for entrance/exit animations.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -86,6 +120,7 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textColor | string | #RRGGBB |
 | textAlign | string | one of: `left`, `center`, `right`, `justify` |
 | fullWidth | boolean | Default true. Layer spans full canvas width; textAlign places the glyphs. |
+| noWrap | boolean | Keep the text on ONE line however wide it is (it may run past the canvas edge). For a scrolling title: noWrap:true, then set_text_animation loopId "loop-scroll" with loopParams {distancePct, direction:"left"\|"right"} (distancePct is % of canvas width travelled per loop). Implies fullWidth:false unless you pass fullWidth yourself. |
 | verticalAnchor | string | one of: `top`, `center`, `bottom` — Convenience for y. Use this OR y, not both. |
 | x | number | Top-left x percent 0..100. Ignored when fullWidth=true. |
 | y | number | Top-left y percent 0..100. |
@@ -130,11 +165,11 @@ Add a video layer from any local file:// URI (camera roll exports, downloaded cl
 
 ## add_widget_layer
 
-Add a widget layer (clock, scoreboard, poll, qr-code, weather, caption, confetti, …). Use list_widgets to discover valid widgetId values. config is a partial — fields you omit are filled by the widget's default factory. PLACEMENT: x/y is the TOP-LEFT corner in canvas % (default 50/50). Widgets are CONTENT-SIZED: the painted box hugs the widget (a clock pill is wider and much shorter than the default square that describe_canvas reports as approx). startTime/duration in seconds.
+Add a widget layer (clock, scoreboard, poll, qr-code, weather, caption, confetti, …). Use list_widgets to discover valid widgetId values. config is a partial — fields you omit are filled by the widget's default factory. PLACEMENT: x/y is the TOP-LEFT corner in canvas % (default 50/50). Widgets are CONTENT-SIZED: the painted box hugs the widget (a clock pill is wider and much shorter than the default square that describe_canvas reports as approx). Exceptions: bar-chart-race (90 × 50, at 5/25), roadmap (90 × 30, at 5/35), chart (90 × 36, at 5/32), flowchart (90 × 40, at 5/30), codeblock (90 × 30, at 5/35) and spectrum (90 × 20, at 5/62) fill a canvas-% box (canvasRelativeWidth/Height); resize them with update_layer. startTime/duration in seconds.
 
 | param | type | notes |
 | --- | --- | --- |
-| widgetId\* | string | one of: news-ticker, live-clock, countdown, stopwatch, scoreboard, poll, stat-bar, quote-card, breaking-banner, news-alert, follower-counter, like-burst, comment-bubble, qr-code, weather-card, caption-box, confetti, fire-meter. For broadcast-style title cards use add_lower_third_layer instead. |
+| widgetId\* | string | one of: news-ticker, live-clock, countdown, stopwatch, scoreboard, poll, stat-bar, quote-card, breaking-banner, news-alert, follower-counter, like-burst, comment-bubble, qr-code, weather-card, caption-box, confetti, fire-meter, roadmap (timeline of milestones — set them with roadmap_set_events), chart (line/area/pie/donut — set its data with chart_set_data), flowchart (boxes + arrows that draw on in order — set them with flowchart_set_graph), codeblock (highlighted code that types itself out — set it with codeblock_set_source), spectrum (bars that move with a song — config.sourceLayerId picks the audio or video layer, default the first audio layer; spans that clip unless startTime / duration are given; the audio is analysed before the call answers). For broadcast-style title cards use add_lower_third_layer instead. |
 | config | object |  |
 | x | number |  |
 | y | number |  |
@@ -160,12 +195,36 @@ Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an
 
 ## capture_export_frame
 
-P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline PNG. Needs the editor mounted (call open_project first). This is the true preview≡export still.
+P3.1: render ONE export-accurate frame of the OPEN project at timeSec (default playhead) through the editor's real export builder in single-frame mode — ALL overlay layers composite exactly as a full export (text/shapes/images/shaders/lower-thirds/transcript). Returns an inline JPEG scaled to maxWidth (default 1024) plus the uri of the full-size PNG on the device; returnMode "file" returns only the uri, "base64" the legacy full-size PNG string. Needs the editor mounted (call open_project first). This is the true preview≡export still.
 
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
 | format | string | one of: `png`, `jpg` |
+| maxWidth | number | 64–2048 (default 1024). |
+| returnMode | string | one of: `image`, `file`, `base64` |
+
+## chart_set_data
+
+Replace the data of a chart widget layer. Pass EITHER `data: { categories, series: [{ label, color?, values }] }` (one value per category; null leaves a gap) OR `csv`: a table whose first row is a blank cell then the categories and each next row a series label, an optional #RRGGBB colour and its values — or two columns "label,value" per row for a single series (the natural pie input). Up to 60 categories and 12 series; labels up to 40 characters. A pie or donut shows the categories of a single series, else each series' last value. Returns how long the chart takes to draw. Type, look and timing are set with update_widget_config.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| data | object |  |
+| csv | string |  |
+
+## codeblock_set_source
+
+Set a code block layer's code (up to 4000 characters, 80 lines; tabs become 4 spaces), its language (javascript, typescript, python, swift, kotlin, json, bash, plain — drives the highlighting; omitted keeps the current one), the file name in its window bar (title; "" removes it) and the lines drawn on a highlight band (highlightLines: 1-based numbers or "2, 4-6"; omitted keeps those still inside the code). The code types itself out (or appears line by line) as set with update_widget_config reveal. Returns the line count and how long the reveal takes.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| code\* | string |  |
+| language | string | one of: `javascript`, `typescript`, `python`, `swift`, `kotlin`, `json`, `bash`, `plain` |
+| title | string |  |
+| highlightLines | any |  |
 
 ## describe_canvas
 
@@ -174,6 +233,27 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 | param | type | notes |
 | --- | --- | --- |
 | timeSec | number |  |
+
+## detect_beats
+
+Detect the beat grid of an audio or video layer's sound and store it on the layer — the same as the Beats button: the beats show as ticks on the clip in the timeline. html layers that overlap the music get the grid too: their page can read window.__expocut.beats (beat times in ms from the html layer's start), __expocut.bpm and __expocut.beatIndex(), and receives an "expocut:beat" event on window at every beat — on the canvas and in the export alike. With bpm the grid is laid evenly from downbeatOffsetSec instead of detected. Returns the tempo, the beat count, the first beats (timeline seconds) and the html layers now carrying the grid.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string | Audio or video layer to analyse. |
+| bpm | number | Explicit tempo (20–400) instead of detection. |
+| downbeatOffsetSec | number | Seconds into the clip of the first beat. |
+
+## flowchart_set_graph
+
+Replace the nodes and arrows of a flowchart widget layer; it lays itself out. Pass EITHER `text` — one arrow per line, "([Idea]) -> [Build] -> {Works?}", then "{Works?} -> ((Ship)) : yes" (shapes [rect] (round) ([pill]) {diamond} ((circle)); -> solid, --> dashed, <-> both ends, --- no head; " : label" names a single-arrow line; a node alone on a line is allowed) — OR `nodes: [{id?, label, shape?, color?}]` plus `edges: [{from, to, label?, style? solid|dashed, arrow? end|both|none}]` where from/to are node ids or labels. Up to 30 nodes and 60 arrows; node labels up to 40 characters, arrow labels up to 24, colours #RRGGBB. Arrows pointing back to an earlier node route round the outside. Returns the node ids and when each node appears (seconds from the layer start). Title, direction, order, theme and timing are set with update_widget_config.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| text | string |  |
+| nodes | array |  |
+| edges | array |  |
 
 ## get_canvas_info
 
@@ -239,6 +319,67 @@ Change a layer's z-order. "front" pulls it to trackIndex 0 (top); "back" pushes 
 | layerId\* | string |  |
 | position\* | any |  |
 
+## roadmap_set_events
+
+Replace all milestones on a roadmap (timeline) widget layer. Pass EITHER `events: [{label, title, subtitle?, color?}]` OR `csv` with one "label,title,subtitle,color" row per milestone (a header row is skipped). 1–30 milestones; label up to 24 characters (usually a year or date), title up to 80, subtitle up to 120, color as #RRGGBB. Returns when each milestone appears (seconds from the layer start) so other layers can be timed to it. Layout, theme and timing are set with update_widget_config.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| events | array |  |
+| csv | string |  |
+
+## set_html_camera
+
+Frame an html layer (usually one with a device mockup) in 3D and move the camera — HTML Studio's Camera tab. recipe sets an angle, lens and move that work together: showcase | launch | hero | pop | tabletop | cinematic. Or set them yourself (omitted = unchanged): angle (flat | hero-left | hero-right | tilt-back | isometric | top-down) or pose {rotationX, rotationY, rotation} degrees (tilt back / turn / spin, ±75 out of plane); lens wide | normal | tele (wide = most depth, tele = flattest); the move — intro: none | reveal | rise | drop-in | spin | flip | whip | pull-back | dolly; loop: still | float | swing | orbit | breathe | slow-turn | push-in | tilt-up; exit: none | tilt-away | drop-out | spin-out | push-through. The pose is written to the layer's rotationX / rotationY / rotation and the move is baked into keyframes on transform.rotationX / rotationY / scaleX / scaleY over the layer window (replacing any there), so the canvas and the MP4 play it identically.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| recipe | string | one of: `showcase`, `launch`, `hero`, `pop`, `tabletop`, `cinematic` |
+| angle | string | one of: `flat`, `hero-left`, `hero-right`, `tilt-back`, `isometric`, `top-down` |
+| pose | object |  |
+| lens | string | one of: `wide`, `normal`, `tele` |
+| intro | string | one of: `none`, `reveal`, `rise`, `drop-in`, `spin`, `flip`, `whip`, `pull-back`, `dolly` |
+| loop | string | one of: `still`, `float`, `swing`, `orbit`, `breathe`, `slow-turn`, `push-in`, `tilt-up` |
+| exit | string | one of: `none`, `tilt-away`, `drop-out`, `spin-out`, `push-through` |
+
+## set_html_interactions
+
+Script what happens on an html layer's page over time — like a Maestro flow or Cypress test, played back on the canvas and recorded into the MP4. REPLACES the whole script. steps run in order; each waits `wait` seconds (default 0.5) after the previous step finishes. Step types: {type:"tap", target} · {type:"type", target, text, charsPerSec?=12, clearFirst?=true, submit?=false} · {type:"scroll", to:{kind:"by",dy}|{kind:"y",y}|{kind:"target",target}, duration? s, easing?:"easeInOut"|"easeOut"|"linear"} · {type:"swipe", target, dx, dy, duration? s, release?:"flick"|"hold"} (carousels/sliders) · {type:"hover", target} · {type:"key", key:"Enter"|"Tab"|"Escape"|"ArrowDown"|"ArrowUp"} · {type:"script", code} (JS run once inside the page). target: {kind:"text", text, index?} (the element showing that text — button, link, field placeholder — like Maestro tapOn / Cypress contains; exact match beats partial; index = nth visible match, 0-based) | {kind:"point", x, y} (CSS px in the emulated viewport at that moment) | {kind:"selector", selector}. pointer: auto (touch dot on phone/tablet, cursor on desktop) | touch | cursor | none. Steps past the layer end are clamped. Returns per-step validation errors.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| steps\* | array | Ordered steps; see the tool description. [] clears the script. |
+| pointer | string | one of: `auto`, `none`, `touch`, `cursor` |
+
+## set_html_mockup
+
+Put an html layer's page inside a generic device mockup and light it — HTML Studio's Device and Light tabs. PATCHES the current mockup (omitted fields keep their value). frame: none | phone-punch | phone | tablet | laptop | monitor | browser ("none" = just the page, no cover; choosing a device also sets the matching viewportMode: phones → phone, tablet → tablet, laptop / monitor / browser → desktop). finish: midnight | silver | natural | blue | clay-light | clay-dark. shadow: none | soft | float. depth (default true): the device thickness shows as it turns (set_html_camera). glare: glass reflection that slides with the angle. browserTheme: light | dark (browser frame). glow: the screen light on what is behind the device — {mode:"off"} | {mode:"color", color:"#rrggbb"} | {mode:"auto"} (samples the page's own colours once; needs the page to load) with intensity / size 0..1. sweep: none | once | loop (a band of light across the glass). rim: "#rrggbb" edge light, or null to remove. All of it renders the same on the canvas and in the MP4.
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| frame | string | one of: `none`, `phone-punch`, `phone`, `tablet`, `laptop`, `monitor`, `browser` |
+| finish | string | one of: `midnight`, `silver`, `natural`, `blue`, `clay-light`, `clay-dark` |
+| shadow | string | one of: `none`, `soft`, `float` |
+| depth | boolean |  |
+| glare | boolean |  |
+| browserTheme | string | one of: `light`, `dark` |
+| glow | object |  |
+| sweep | string | one of: `none`, `once`, `loop` |
+| rim | string \| null | #rrggbb or null |
+
+## set_layer_fit_mode
+
+Set how a media layer fits inside its bounding box: contain | cover | fill | scale-down | none. Per CLAUDE.md §13, this also keeps the legacy `stretchToCanvas` boolean in lockstep (fill ↔ true, others ↔ false).
+
+| param | type | notes |
+| --- | --- | --- |
+| layerId\* | string |  |
+| fitMode\* | string | one of: `contain`, `cover`, `fill`, `scale-down`, `none` |
+
 ## undo_to_checkpoint
 
 Jump directly to a specific checkpoint by id.
@@ -249,7 +390,7 @@ Jump directly to a specific checkpoint by id.
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -258,7 +399,7 @@ Merge a partial patch into the layer with the given id. Use this for tweaks like
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig. Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |

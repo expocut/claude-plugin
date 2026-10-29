@@ -1,11 +1,11 @@
 ---
 name: expocut-template-import
-description: "Bring outside project files into ExpoCut and send ExpoCut templates back out. Use when the user has a Lottie / Bodymovin JSON, a Final Cut Pro FCPXML (or FCP7 / Premiere xmeml), an Adobe .mogrt, an ASC CDL .cdl/.ccc, an Adobe .cube LUT or an ExpoCut .ectpl file and says \"import this\", \"open my After Effects / Final Cut export on the phone\", \"convert this template\", \"which fonts will it swap\", \"will HEVC / ProRes / alpha work on that Android phone\", or wants \"export to Lottie / FCPXML\". Also covers detect_format, migrate_template for old layer JSON, font fallback (resolve_font_fallback, audit_font_coverage, list_font_aliases) and codec / device-class queries. Do not use for hand-authoring a reel JSON (expocut-reel-templates), applying templates, brand kits or Community submissions (expocut-templates-brand), LUT / CDL grading in the editor (expocut-color-grading), or loudness (expocut-audio-post). CapCut .draft, .aep, .prproj, .drp and OTIO are detected but cannot be imported."
+description: "Bring outside project files into ExpoCut and send ExpoCut templates back out. Use when the user has a Lottie / Bodymovin JSON, a Final Cut Pro FCPXML (or FCP7 / Premiere xmeml), an Adobe .mogrt, an ASC CDL .cdl/.ccc, an Adobe .cube LUT or an ExpoCut .ectpl file and says \"import this\", \"open my After Effects / Final Cut export on the phone\", \"convert this template\", \"which fonts will it swap\", \"will HEVC / ProRes / alpha work on that Android phone\", or wants \"export to Lottie / FCPXML\". Also covers detect_format, migrate_template, font fallback, codec / device-class queries, and recreating a reference video as a template by measuring and scoring it (measure_shape, compare_to_reference). Do not use for hand-authoring a reel JSON (expocut-reel-templates), applying templates, brand kits or Community submissions (expocut-templates-brand), LUT / CDL grading in the editor (expocut-color-grading), or loudness (expocut-audio-post). CapCut .draft, .aep, .prproj, .drp and OTIO are detected but cannot be imported."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.2.1"
   homepage: https://expocut.com/skill.html
 ---
 # Template import and interchange with ExpoCut
@@ -25,6 +25,9 @@ after that is undoable in the app.
   not wired), `.aep`, `.prproj`, `.drp`, `.fcpbundle`, CapCut `.draft`, VN `.vn`. Tell the user
   which export to make instead: Bodymovin / Lottie from After Effects, FCPXML from Premiere,
   Resolve or Final Cut.
+- A finished VIDEO to copy ("make this template from my reference", "recreate this intro"): this
+  skill — measure it with the reference-analysis tools (recipe 5), then build with the editor tools.
+  Copy the structure and timing only; use the user's own clips, text, logos and music.
 - Hand-authoring or debugging an `.ectpl` reel JSON → expocut-reel-templates.
 - Applying the bundled template, brand profiles, saving or submitting templates →
   expocut-templates-brand (`import_template_json` lives there; you call it in step 5 below).
@@ -113,6 +116,23 @@ after that is undoable in the app.
 | `parse_cube_lut` | Inspect a `.cube` | `text*` → `{ kind "3d"/"1d", size, dataLength, domainMin, domainMax, title }` (data not returned) |
 | `bake_cdl_to_cube` | CDL → `.cube` text | `cdl*` `{ slope, offset, power, saturation }`, `size` `17|33|65` (default 33), `title`, `allowNegative`, `clipOutput` |
 | `write_cdl` | CDL → XML | `entries*` array, `kind` `cdl|ccc|cdl-list` |
+| `probe_reference_video` | Reference facts | `uri` (local `file://`) or `layerId` → `{ width, height, aspect, fps (null if unrecorded), durationSec, hasAudio, codec, rotation }` |
+| `reference_contact_sheet` | See the structure | `startSec`, `endSec`, `fps` 0.1–15 (default 2), `cols`, `maxWidth` 256–2048 → one JPEG + `tiles: [{ index, timeSec }]` (≤ 64) |
+| `reference_frame` | Zoom into a moment | `timeSec`, `crop { x, y, w, h }` canvas %, `maxWidth` (default 768) → JPEG |
+| `measure_regions` | Element box + colour | `timeSec`, `regions*: [{ name*, colorRange { rLo…bHi } or color "#RRGGBB" + tolerance, searchRect, excludeRect, expectColor }]`, `precision` `"full"` (re-measure at source resolution, 3-decimal canvas %) → `bbox` / `center` canvas %, `coverage`, `meanColor`, `deltaE` with `expectColor` |
+| `measure_shape` | One card / pill to sub-pixel | `rect*` canvas % around just that shape, `timeSec`, `tolerance` (24), `expectColor` → fill vs outline, outer box (3-decimal canvas % + source px), `cornerRadius` per corner (px, relative: 0.5 = pill) + `consensusPx`, `strokeWidthPx`, `color` (fill or stroke), `background`, `deltaE` |
+| `measure_background` | Panels on a plain bg | `timeSec` (default 40 % in), `tolerance` (24) → `background`, `flatBackground`, `boxes: [{ bbox, meanColor }]` |
+| `measure_edges_over_time` | Entrance shape | `axis*` `y` (column at x = `at`%) or `x` (row at y = `at`%), `at*`, `startSec`, `endSec` (default +1 s), `sampleFps` (video fps, ≤ 60), `background` → per frame `{ timeSec, first, last, runs }` canvas % |
+| `detect_shots` | Cuts and shots | `startSec`, `endSec`, `sampleFps` 1–30 (5), `threshold` (0.25) → `cuts: [{ timeSec, score, kind cut|fromBlank|toBlank }]`, `shots` |
+| `track_element` | A textured element sliding | `rect*` canvas % at `startSec`, `follow` (default true: the window moves with the element; `false`: fixed window, for a photo panning inside a frame), `endSec` (default +1 s), `sampleFps`, `analysisWidth` (720) → per sample `{ dx, dy, x, y }` canvas %, `peak` 0–1 of that step (under ~0.1: do not trust). Steps are chained, so long pans hold. Translation only |
+| `fit_easing` | Measured motion → keyframes | `samples*: [{ timeSec, value }]` (nulls skipped), `from`, `to`, `tolerance` (samples' unit), `maxSegments` 1–5 (3) → `segments` (start / end, bezier or preset), `rms`, `maxError`, `alternatives`, `keyframes` for `update_layer`, `keyframeAdd` for `keyframe_add` |
+| `detect_text` | Read the text (OCR) | `timeSec`, `rect` canvas %, `color` `#RRGGBB` + `tolerance` (40) for text over footage, `level` `accurate|fast` (iOS), `minConfidence` → `lines: [{ text, confidence, box, words, glyphs }]` canvas %. On the device, offline |
+| `measure_text_reveal` | Letter-by-letter entrance | `rect*`, `color*` (settled text), `startSec*` (before it appears), `endSec*` (after it settles), `tolerance` (30), `sampleFps` → per-letter `appearSec` / `fullSec`, `charStaggerMs`, `glyphRiseMs`, `style` `glyph|fade|wipe|all-at-once` |
+| `match_font` | Closest font for one line | `rect*`, `color*`, `text` (default: read by `detect_text`), `candidates` font ids or `families` × `weights`, `top` → `results` (default top 5) with `fontSize` / `letterSpacing` in px and editor points and an overlap score, `textSource` |
+| `compare_to_reference` | Score our build against it | `timeSec`, `oursTimeSec` (renders the open project export-accurately) or `oursUri`, `elements: [{ name*, color / colorRange / shapeRect, searchRect, layerId }]`, `ignoreRects`, `limits`, `align`, `heatmap` → `flipMean`, per-element shift / size / ΔE / FLIP, `failedChecks`, `score` 0–100 |
+| `suggest_fixes` | Patches from the last compare | none → `fixes: [{ element, layerId, patch }]` for `update_layer`, `unresolved` |
+| `compare_timing` | Animation timing vs the reference | `elements*` (as compare_to_reference), `startSec`, `endSec` (default +2 s), `sampleFps` 1–30 (10), `oursUri` or the open project, `oursOffsetSec`, `maxDeltaMs` (50), `settleTolPx` (1) → appear / settle / leave deltas in ms, order checks, `failedChecks` |
+| `refine_to_reference` | Close the last small gap | `layerIds*` 1–4, `times*` 1–6, `params` (`x`, `y`, `scale`, `fontSize`, `letterSpacing`, `rotation`), `ranges`, `rect`, `ignoreRects`, `budget` (40), `apply` (true) → before / after score, patches, `atBound`, original values |
 
 Codec ids the capability tables know: video `h264`, `hevc-8bit`, `hevc-10bit`, `hevc-422`,
 `hevc-alpha`, `prores-422`, `prores-422-hq`, `prores-4444`, `dnxhr`, `dnxhd`, `vp9`, `av1`;
@@ -190,7 +210,82 @@ resolve_codec_fallback { videoCodec: "prores-4444", audioCodec: "opus", containe
 These answer capability questions; they do not change the project. The actual encoder settings are
 `set_export_settings` (expocut-editor-ops).
 
+### 5. Recreate a reference video as a template (measure, then build)
+
+The reference must be a file on the phone (or a video layer of the open project → `layerId`).
+
+```
+probe_reference_video { uri: "file:///…/ref.mp4" }
+  → { width: 1440, height: 810, aspect: "16:9", fps: 30, durationSec: 10.03, hasAudio: true }
+reference_contact_sheet { uri, startSec: 0, endSec: 1, fps: 15 }   → look at how the intro enters
+detect_shots { uri }                     → { cuts: [{ timeSec: 0.2, kind: "fromBlank" }], shots: [{ 0 → 10 }] }
+measure_background { uri, timeSec: 3 }   → { background: "#000000", boxes: [
+    { bbox: { x: 2.22, y: 3.7, w: 30.28, h: 92.59 } }, { x: 34.86, … }, { x: 67.5, … } ] }
+measure_regions { uri, timeSec: 3, regions: [
+    { name: "title", colorRange: { rLo: 200, gLo: 215, bLo: 215 }, searchRect: { x: 0, y: 68, w: 100, h: 18 } } ] }
+  → title bbox { x: 16.25, y: 70.12, w: 67.64, h: 14.32 }, meanColor "#E4F2F4"
+measure_edges_over_time { uri, axis: "y", at: 30, startSec: 0, endSec: 0.6, background: "#000000" }
+  → samples: [{ timeSec: 0, first: null }, { 0.033, first: 61.73 }, { 0.067, 40.25 }, { 0.1, 26.67 },
+     { 0.133, 18.02 }, … { 0.5, 3.46 }]   (the panel grows up from a fixed bottom: fast start, slow settle)
+```
+
+Then build with the editor tools: `create_project { aspectRatio: "16:9", fps: 30 }`, one media layer per
+box at the measured `position` and size, keyframes whose values are the measured edges, the title at its
+measured box and colour. Check with `capture_export_frame` at the same times and compare with
+`measure_regions` on both; adjust by the difference.
+
+### 6. Measure to the pixel, then score and correct the copy
+
+Sharpen the numbers from recipe 5, build, then let the judge tell you what is still off.
+
+```
+measure_shape { uri, timeSec: 3, rect: { x: 0, y: 0, w: 35, h: 100 } }
+  → { kind: "fill", bbox: { x: 2.218, y: 3.704, … }, cornerRadius: { consensusPx: 16.6, consensusRelative: … },
+      color, background }                          (relative 0.5 would be a full pill)
+detect_text { uri, timeSec: 3, rect: { x: 0, y: 68, w: 100, h: 18 }, color: "#E3F2F6" }   → lines: [{ text: "HIKING", glyphs: [ … ] }]
+measure_text_reveal { uri, rect: { x: 0, y: 68, w: 100, h: 18 }, color: "#E4F2F4", startSec: 0, endSec: 1 }
+  → { style: "glyph", charStaggerMs: 113, glyphs: [{ appearSec: 0.051 }, …] }   → set_typewriter
+match_font { uri, timeSec: 3, rect: { … }, color: "#E4F2F4" }            → results: ranked faces + fontSize / letterSpacing
+measure_edges_over_time { … }  → fit_easing { samples: [{ timeSec, value: first }, …] }
+  → bezier or preset, startSec / endSec, keyframes ready for update_layer
+```
+
+Build the layers, then judge and correct:
+
+```
+compare_to_reference { uri, timeSec: 3, align: true, ignoreRects: [ <user photos> ],
+  elements: [ { name: "title", color: "#E4F2F4", searchRect: { … }, layerId: "<title layer>" } ] }
+  → { score, flipMean, elements: [{ name: "title", dx, dy, dw, dh, deltaE }], failedChecks }
+suggest_fixes {}                     → update_layer patches → apply → compare again
+compare_timing { uri, elements: [ … ], startSec: 0, endSec: 2 }   → appear / settle deltas in ms
+refine_to_reference { uri, layerIds: ["<title layer>"], times: [3] }  → before / after score, applied patch
+```
+
+`refine_to_reference` only nudges (±2 % position, ±10 % size by default) and scores on the live editor
+canvas; confirm with `compare_to_reference`, which renders the way the export does.
+
 ## Pitfalls
+
+- Reference tools read a local file only — download or import the reference to the phone first
+  (`uri` must be `file://`), or add it as a layer and pass `layerId`. Results are in canvas %, top-left
+  origin, matching layer `position`; pixel echoes (`bboxPx`) refer to the analysis frame (720 px wide by
+  default), not the source resolution.
+- `measure_background` needs a plain background (flatBackground true). Over a full-bleed photo use
+  `measure_regions` with a colour range and a `searchRect` around the element instead.
+- Copy a reference's layout and timing, never its media, logos, brand names or music.
+- `measure_shape` needs plain background all around the shape inside `rect`; on a busy background it
+  refuses (`found: false`) — use `measure_regions` with the shape's colour there.
+- `detect_text` needs an app build that includes on-device text recognition; on an older build it
+  says so instead of answering. Pass `text` to `match_font` yourself then. OCR can miss stylised or
+  very thin type, so check it against `reference_frame`. A title over photos or footage often reads
+  only with `color` (its text colour, e.g. from `measure_regions`): the tool then reads a clean mask.
+- `fit_easing` returns values in the samples' unit (canvas % from the measuring tools). Map them to the
+  layer property yourself: a panel growing from a pinned bottom edge keys `transform.scaleY` and
+  `transform.y` together.
+- `compare_to_reference` needs both frames at the same aspect ratio. Put the user's own photos and
+  footage in `ignoreRects` so they do not count against the score. `suggest_fixes` only patches
+  elements that carry a `layerId`.
+- `refine_to_reference` and `compare_timing` (without `oursUri`) need the editor open on the project.
 
 - The importers return a document, not a project. Nothing is on the timeline until
   `import_template_json`. Conversely `import_template_json` creates a new project every time —

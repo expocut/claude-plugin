@@ -1,11 +1,11 @@
 ---
 name: expocut-data-widgets
-description: "Builds data and overlay widgets in ExpoCut through the in-app MCP server: bar chart races from CSV or arrays, countdowns, stopwatches and live clocks, scoreboards and stat bars, polls, follower counters and like bursts, comment bubbles, news tickers, breaking banners and news alerts, QR codes, weather cards, quote cards, caption boxes, search-bar typing, confetti and fire meters, plus phone, tablet and browser device mockups for app demos. Use when the user asks for a stats video, chart race, data visualisation, timer, countdown, score bug, live ticker, subscriber counter, poll sticker, QR code, \"show my app in a phone frame\", or animated numbers. Do not use for plain titles, captions or lower thirds (expocut-kinetic-captions), for shape grids and screen layouts (expocut-shapes-layouts), or for importing Lottie files (expocut-template-import)."
+description: "Builds data and overlay widgets in ExpoCut through the in-app MCP server: bar chart races, line/area/pie/donut charts, milestone timelines and flowcharts from CSV, arrays or text, highlighted code that types itself out, music spectrum bars, countdowns, stopwatches, clocks, scoreboards, stat bars, polls, follower counters, like bursts, comment bubbles, tickers, banners and news alerts, QR codes, weather cards, quote cards, caption boxes, search-bar typing, confetti and fire meters, plus phone, tablet and browser mockups for app demos or a LIVE website. Use for a stats video, chart, chart race, roadmap or history timeline, flowchart or process diagram, code explainer, music visualiser, data viz, timer, countdown, score bug, live ticker, subscriber counter, poll sticker, QR code, \"show my app or website in a phone frame\", or animated numbers. Not for titles, captions or lower thirds (expocut-kinetic-captions), for shape grids and layouts (expocut-shapes-layouts), or for Lottie imports (expocut-template-import)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.7.3"
   homepage: https://expocut.com/skill.html
 ---
 
@@ -15,7 +15,7 @@ You are the data storyteller. Numbers perform when they move and when one number
 
 ## When to use / hand off
 
-- This skill: the 20 widget types add_widget_layer can create, bar_chart_race.set_data, get_widget_config / update_widget_config, add_device_mockup.
+- This skill: the 25 widget types add_widget_layer can create, bar_chart_race.set_data, roadmap_set_events, chart_set_data, flowchart_set_graph, codeblock_set_source, get_widget_config / update_widget_config, add_device_mockup, add_html_layer / set_html_mockup / set_html_camera / set_html_interactions, detect_beats (the music's beat grid for a web page).
 - Three entries of list_widgets are not created by add_widget_layer: lower-third-simple → add_lower_third_layer (expocut-kinetic-captions); shape-widget → add_shape_widget (expocut-shapes-layouts); lottie-animation → add_lottie_layer { uri or presetId, loop, playbackSpeed, startTime, duration, x, y, scale } (file import guidance in expocut-template-import).
 - Titles and captions: expocut-kinetic-captions. Sound effects on number pops and beat sync: expocut-audio-post. Keyframing a widget's position or opacity: expocut-motion-graphics. Capture, export, undo: expocut-editor-ops.
 
@@ -74,6 +74,10 @@ add_device_mockup { device: "phone", color: "#1A1A1F", widthFrac: 40, startTime:
 
 The screen is a hole: the content must sit behind the frame (higher trackIndex). New layers land on top, so either add the content first and the mockup second, or reorder_layer { layerId: "video_…", position: "back" } (or a numeric position larger than the frame's trackIndex). Size the content to the hole from screenRect. The phone bezel is 4.5 percent of the frame width on every side (tablet 5 percent; the browser is full width below a title bar 8.5 percent of the frame height), so: screenW = widthFrac × 0.91; screenX = x + widthFrac × 0.045; inset = widthFrac × 0.045 × canvasAspect (canvas width / height, 0.5625 on 9:16) because the vertical inset must be expressed in canvas-height percent; screenH = heightFrac − 2 × inset; screenY = y + inset. On a 9:16 canvas a phone at widthFrac 40 returns heightFrac 48.75 (widthFrac × 0.5625 / 0.4615), so the hole is update_layer { id: "video_…", patch: { canvasRelativeWidth: 36.4, canvasRelativeHeight: 46.7, position: { x: 31.8, y: 26.6 } } }. Add the video (uri is a file:// or absolute local path) with stretchToCanvas: false so it is not stretched to the canvas first, then confirm the boxes with describe_canvas.
 
+### Live web pages in a mockup — no recording needed
+
+When the source is a real website rather than a screen recording, skip add_device_mockup + the hole-sizing math entirely: add_html_layer { sourceType: "url", url: "https://…", viewportMode: "phone" } renders the page itself, live, on the canvas — then set_html_mockup { layerId, frame: "phone-punch", glow: { mode: "auto" } } frames it (phone, phone-punch, tablet, laptop, display, browser, or none), and set_html_camera { layerId, recipe: "showcase" } bakes an entrance + camera move + exit into keyframes (recipes: showcase, launch, hero, pop, tabletop, cinematic). transparent: true on add_html_layer clears the page's own background instead of framing it. To act out a flow on screen (scroll a landing page, tap a button, fill a field) use set_html_interactions with tap / type / scroll / swipe / hover / key steps — it plays on the canvas and bakes into the export. This whole path — url in, framed and camera-moved out — is one recipe below.
+
 ## Recipes
 
 ### 1. Countdown reveal with confetti
@@ -103,12 +107,91 @@ update_layer { id: "video_…", patch: { canvasRelativeWidth: 38.2, canvasRelati
 describe_canvas { timeSec: 1 }   // the video box must sit inside the frame box, frame listed first (on top)
 ```
 
-### 4. Ticker plus QR call to action
+### 4. Live website in a phone mockup
+
+```
+add_html_layer { sourceType: "url", url: "https://example.com", viewportMode: "phone" }   // → html_…
+set_html_mockup { layerId: "html_…", frame: "phone-punch", glow: { mode: "color", color: "#8b5cf6" } }
+set_html_camera { layerId: "html_…", recipe: "showcase" }   // entrance + move + exit baked into keyframes
+describe_canvas { timeSec: 1 }
+```
+
+No screen recording, no hole-sizing math — the page renders live and the mockup + camera do the framing. Swap viewportMode to "tablet" or "desktop" for a wider layout, or frame: "none" to show the bare page with just the camera move.
+
+### 5. History of X as a milestone timeline
+
+```
+add_widget_layer { widgetId: "roadmap", startTime: 0, duration: 10 }   // → roadmap_…, a 90 × 30 % box at 5/35
+roadmap_set_events { layerId: "roadmap_…", events: [{ label: "1969", title: "First words", subtitle: "Two computers talk" }, { label: "1991", title: "The web" }, { label: "2007", title: "Phones go online" }, { label: "2026", title: "Agents", color: "#FF2BD6" }] }   // → eventTimesSec
+update_widget_config { layerId: "roadmap_…", config: { layout: "zigzag", theme: "neon", reveal: "pop" } }
+capture_canvas { timeSec: 9 }
+```
+
+Milestones spread over the layer's duration (fitToDuration, last ~15 % held); roadmap_set_events answers with eventTimesSec, so a pop SFX or a caption can land on each one. layout "scenes" gives one big year per beat with the camera moving between them — best for 6+ milestones on a 9:16 canvas; "vertical" stacks them down the left edge. Paste up to 30 rows as csv: "label,title,subtitle,color".
+
+### 6. Growth chart whose numbers count up
+
+```
+add_widget_layer { widgetId: "chart", startTime: 0, duration: 8 }   // → chart_…, a 90 × 36 % box at 5/32
+chart_set_data { layerId: "chart_…", csv: ",Jan,Feb,Mar,Apr,May,Jun\nSign-ups,1200,1850,2400,3900,5200,8100\nPaid,300,420,610,980,1400,2300" }   // → drawSec
+update_widget_config { layerId: "chart_…", config: { kind: "area", title: "Users", valueFormat: { prefix: "", suffix: "", decimals: 0, compact: true }, theme: "neon" } }
+capture_canvas { timeSec: 7 }
+```
+
+The lines draw themselves over 70 % of the layer while the number at each tip counts up; axes and legend fade in first. For a share chart use kind "pie" or "donut" and two-column data (csv: "label,value" per row): slices sweep round in order, percentages count up and a donut counts its total up in the middle. valueFormat is merged, so { compact: true } alone keeps the prefix and suffix.
+
+### 7. A process as a flowchart that draws itself
+
+```
+add_widget_layer { widgetId: "flowchart", startTime: 0, duration: 8 }   // → flowchart_…, a 90 × 40 % box at 5/30
+flowchart_set_graph { layerId: "flowchart_…", text: "([Idea]) -> [Draft] -> {Approved?}\n{Approved?} -> ((Publish)) : yes\n{Approved?} --> [Draft] : edits" }   // → nodes[].appearsAtSec
+update_widget_config { layerId: "flowchart_…", config: { title: "Content workflow", layout: "auto-tb", theme: "paper" } }
+capture_canvas { timeSec: 7.5 }
+```
+
+One arrow per line; a line may chain arrows (A -> B -> C). Shapes: [box] (rounded) ([pill]) {decision} ((circle)); -> solid, --> dashed, <-> both ends, --- no head; " : label" names the arrow of a single-arrow line. The chart lays itself out — left to right, or top to bottom with layout "auto-tb" (better on 9:16 when there are 5+ steps). To place the boxes yourself, update_widget_config { layerId, config: { layout: "manual", positions: { <nodeId>: { x: 0.2, y: 0.3 }, … } } } — box centres as 0–1 of the chart area (node ids come back from flowchart_set_graph); a box you leave out stays where the automatic layout put it, and the arrows route between the boxes. In the app it is the Arrange tab. Each box pops in after the arrows that lead to it draw on; an arrow back to an earlier box (a loop) runs round the outside. The reveal spreads over 85 % of the layer; flowchart_set_graph answers with when each box appears so a caption or SFX can land on it. For structured input pass nodes [{ id?, label, shape?, color? }] and edges [{ from, to, label?, style?, arrow? }] instead of text.
+
+### 8. Code that types itself out
+
+```
+add_widget_layer { widgetId: "codeblock", startTime: 0, duration: 8 }   // → codeblock_…, a 90 × 30 % box at 5/35
+codeblock_set_source { layerId: "codeblock_…", language: "python", title: "fib.py", highlightLines: "3-5", code: "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a" }   // → lines, revealSec
+update_widget_config { layerId: "codeblock_…", config: { theme: "day", reveal: { mode: "line" } } }
+capture_canvas { timeSec: 6 }
+```
+
+Languages: javascript, typescript, python, swift, kotlin, json, bash, plain — keywords, strings, comments, numbers, types, calls and JSON keys are coloured. The card has a window bar with the file name (showWindowBar, title) and a line-number gutter (lineNumbers); the font size fits the longest line and every line into the box, so keep lines short on 9:16 or widen the box with update_layer. reveal.mode "type" types each line after its indentation with a cursor, "line" fades the lines in one by one, "none" shows it all; by default the reveal spreads over 70 % of the layer (reveal.fitToDuration), or set reveal.speedMs per character / line. Highlighted lines get a band once they are revealed. Themes: night, day, neon, terminal. Pair it with a flowchart for an explainer ("what does this function do"): code on the top half, the flowchart below.
+
+### 9. Bars that move with the music
+
+```
+add_audio_layer { uri: "file:///…/song.m4a", duration: 30, startTime: 0 }   // → audio_…
+add_widget_layer { widgetId: "spectrum", config: { style: "mirror", bandCount: 32, theme: "neon" } }   // → spectrum_…, linked to audio_…; a 90 × 20 % box at 5/62
+update_widget_config { layerId: "spectrum_…", config: { glow: true, smoothing: 0.7 } }
+capture_canvas { timeSec: 4 }
+```
+
+The spectrum links to the first audio layer (or config.sourceLayerId: any audio layer, or a video with sound) and takes that clip's start and length unless you pass startTime / duration. The song is analysed once on the device — the answer carries analysedSec — and the bars follow the clip: move it, trim it, change its speed or loop it and they stay in step; while the clip is not playing they rest as slivers. Shapes: bars, mirror (bars mirrored about the middle), ring (spokes round a circle — give it a square box: on 9:16, update_layer canvasRelativeWidth 60, canvasRelativeHeight 33.75), wave (a smooth filled curve) and dots (LED columns). bandCount 8–48; smoothing 0–1 (higher falls back more slowly); gain 0.5–2 (sensitivity); caps (peak markers that hang, then fall); glow; colors.background puts the bars on a card.
+
+### 10. Ticker plus QR call to action
 
 ```
 add_widget_layer { widgetId: "news-ticker", config: { label: { enabled: true, text: "TONIGHT", bgColor: "#FFD93D", textColor: "#000000", fontWeight: "800", paddingH: 10, paddingV: 5, borderRadius: 2, pulse: false }, items: [{ id: "i1", text: "Doors open 7pm", iconType: "live", enabled: true }, { id: "i2", text: "Tickets at the link", iconType: "info", enabled: true }], speed: 320, bgHeightPct: 0.06 }, x: 0, y: 92, startTime: 0, duration: 15 }
 add_widget_layer { widgetId: "qr-code", config: { url: "https://example.com/tickets", label: "Scan for tickets", style: "rounded", size: 120 }, x: 70, y: 70, startTime: 3, duration: 12 }
 ```
+
+### 11. A web page that hits the beat
+
+```
+add_audio_layer { uri: "file:///…/song.m4a", duration: 20, startTime: 0 }   // → audio_…
+detect_beats { layerId: "audio_…" }   // → bpm, beats, and the html layers now carrying the grid
+add_html_layer { sourceType: "inline", html: "<!doctype html>…<script>addEventListener('expocut:beat', function (e) { pulse(e.detail.index); });</script>", duration: 20 }   // → html_…
+set_layer_fit_mode { layerId: "html_…", fitMode: "fill" }
+capture_canvas { timeSec: 3 }
+capture_export_frame { timeSec: 3 }
+```
+
+The page gets window.__expocut.beats (beat times in ms from the html layer's start), __expocut.bpm, __expocut.beatIndex() (the latest beat so far, -1 before the first) and an "expocut:beat" event on window at every beat with detail { index, timeMs, bpm }. The events fire on the page's own clock, so the canvas and the export land each beat on the same frame, and moving or trimming the music keeps them in step. With no clear tempo, detect_beats { layerId, bpm: 120, downbeatOffsetSec: 0.1 } lays an even grid instead. The page itself stays silent — its AudioContext runs on the same clock (currentTime moves with the video, sources end on time) but nothing is heard and analysers read silence — so drive the visuals from the beats and let the audio layer carry the sound.
 
 ## Pitfalls
 
@@ -117,9 +200,13 @@ add_widget_layer { widgetId: "qr-code", config: { url: "https://example.com/tick
 - Units: startTime/duration in add and patch calls are seconds; countdownFromMs, transitionDuration, animationDuration, typeSpeedMs are milliseconds; fontSize and size are display points (about 1080-px design size / 2.7).
 - Countdowns and stopwatches start at the layer's startTime, not at the project start. A countdown shorter than the layer duration sits at 00:00 for the remainder.
 - Weather, follower and comment widgets show the values you type; nothing is fetched live. The ticker's remoteFeed and schedule blocks are for the in-app live mode and do not export.
-- Widgets are auto-sized; scale them with the layer scale (update_layer patch scale) rather than expecting canvasRelativeWidth to apply. The bar chart race is the exception and needs canvasRelativeWidth/Height.
+- Widgets are auto-sized; scale them with the layer scale (update_layer patch scale) rather than expecting canvasRelativeWidth to apply. The bar chart race, the roadmap, the chart, the flowchart and the spectrum are the exceptions: they fill canvasRelativeWidth/Height (bar chart race 90 × 50 at 5/25, roadmap 90 × 30, chart 90 × 36, flowchart 90 × 40, spectrum 90 × 20 by default; resize them with update_layer).
+- Roadmap milestones change only through roadmap_set_events, chart data only through chart_set_data, flowchart boxes and arrows only through flowchart_set_graph, a code block's code, language and highlighted lines only through codeblock_set_source (update_widget_config refuses events, categories, series, nodes, edges, code, language and highlightLines). Setting a theme — in add_widget_layer's config or through update_widget_config — also applies its colours; explicit colors in the same patch win.
+- A spectrum needs an audio layer (or a video with sound) in the project first, or add_widget_layer refuses. Its source is derived from that clip and kept in step by the app: change sourceLayerId, never source. A muted video cannot drive it; removing the source leaves the bars resting.
+- Flowchart labels: up to 40 characters per box (24 per arrow label) and no "->", "---" or " : " inside a label. A long single word shrinks to fit its shape rather than being cut, so keep box labels to one to three short words.
 - Keep widgets inside the safe zone (about the central 900 × 1400 of a 1080 × 1920 canvas): capture_canvas { timeSec: 1, grid: true } draws the guides.
 - Export composites widgets natively; if capture_canvas and capture_export_frame disagree, trust the export frame and simplify the config (fewer particles, no glow) before blaming the data.
+- A web page never plays sound — not on the canvas, not in the export. Put the soundtrack on an audio layer; a page's analyser reads silence, so build audio-reactive pages on __expocut.beats (detect_beats first).
 - Confirm before remove_layer; there is no MCP-side undo other than undo / undo_to_checkpoint (expocut-editor-ops).
 
 ## Reference

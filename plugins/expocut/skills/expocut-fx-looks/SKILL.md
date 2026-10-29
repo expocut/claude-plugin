@@ -1,11 +1,11 @@
 ---
 name: expocut-fx-looks
-description: "Apply ExpoCut's stylised looks through its MCP server - 65 image and video shader filters including the seven parametric engines and their named presets via set_layer_shader_filter, the map-driven pair compoundblur and displacementmap plus the assisted tools (apply_subject_blur, apply_liquify, apply_face_blur, set_layer_shutter_angle), the 77 per-layer video effects, animated shaders (add_generative_bg_layer), layer animations (set_layer_effect), CDN light-leak overlays, borders and neon glow. Use for \"film look\", \"film grain\", \"halation\", \"VHS\", \"glitch\", \"cartoon\", \"lens flare\", \"light leak\", \"neon glow\", \"vignette\", \"animated background\", \"blur the background\", \"bokeh\", \"liquify\", \"blur faces\", \"motion blur\", \"stack effects on this clip\". Do not use for colour correction and LUTs (expocut-color-grading), clip transitions (expocut-social-speed-edit), keyframed motion (expocut-motion-graphics), Portrait Blur and background removal (expocut-compositing), or new effect specs (expocut-asset-authoring)."
+description: "Apply ExpoCut's stylised looks through its MCP server - 68 image and video shader filters including the seven parametric engines and their named presets via set_layer_shader_filter, the map-driven pair compoundblur and displacementmap plus the assisted tools (apply_subject_blur, apply_liquify, apply_face_blur, set_layer_shutter_angle), the 77 per-layer video effects, animated shaders (add_generative_bg_layer), layer animations (set_layer_effect), CDN light-leak overlays, borders and neon glow. Use for \"film look\", \"film grain\", \"halation\", \"VHS\", \"glitch\", \"cartoon\", \"lens flare\", \"light leak\", \"neon glow\", \"vignette\", \"animated background\", \"blur the background\", \"bokeh\", \"liquify\", \"blur faces\", \"motion blur\", \"stack effects on this clip\". Do not use for colour correction and LUTs (expocut-color-grading), clip transitions (expocut-social-speed-edit), keyframed motion (expocut-motion-graphics), Portrait Blur and background removal (expocut-compositing), or new effect specs (expocut-asset-authoring)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.1.0"
   homepage: https://expocut.com/skill.html
 ---
 
@@ -36,7 +36,7 @@ You are the finishing artist. Every look below is stored as fields on a layer (`
 
 | Surface | Tools | Notes |
 | --- | --- | --- |
-| Shader filter chain on a layer | `set_layer_shader_filter { layerId, effectId, preset, fxParams, append, mapUri }`, `remove_layer_shader_filter { layerId, effectId }` or `{ layerId, index }`, `clear_layer_shader_filters { layerId }` | `effectId` must have scope `filter`: `list_effects { scope: "filter" }` returns 68 ids, 65 of them optical filters for image and video (the other three - `shinyText`, `glitchText`, `gradientText` - are text-only and belong to `expocut-kinetic-captions`). Rendered on canvas and by both export encoders. Default call replaces the chain; `append: true` stacks up to 4 stages. `mapUri` binds a control image to `compoundblur` or `displacementmap`. |
+| Shader filter chain on a layer | `set_layer_shader_filter { layerId, effectId, preset, fxParams, append, mapUri }`, `remove_layer_shader_filter { layerId, effectId }` or `{ layerId, index }`, `clear_layer_shader_filters { layerId }` | `effectId` must have scope `filter`: `list_effects { scope: "filter" }` returns 71 ids, 68 of them optical filters for image and video (the other three - `shinyText`, `glitchText`, `gradientText` - are text-only and belong to `expocut-kinetic-captions`). Rendered on canvas and by both export encoders. Default call replaces the chain; `append: true` stacks up to 4 stages. `mapUri` binds a control image to `compoundblur` or `displacementmap`. |
 | Video effect chain | `set_layer_video_effects { layerId, effects: [{ effectId, intensity }] }`, `list_video_effects {}` | 77 ids in Film / Color / Mood / Stylize / Light / Blur & Focus / Distort. `intensity` is 0..100. The array replaces the chain; `[]` clears. Unknown ids throw. |
 | Layer animation effect | `set_layer_effect { layerId, effectId, params }`, `list_effects { category }` | Scope `layer` ids: entrance (`fadeIn`, `popIn`, `bounceIn`), exit (`fadeOut`, `zoomOut`), motion (`pulse`, `breathe`, `slowZoom`, `orbit`), glitch (`glitch`, `rgbSplit`, `flicker`), style (`neonGlow`, `twinkle`), text and sticker. `params` are usually `speed` and `intensity` (0..100). One effect per layer; `effectId: null` removes it. |
 | Shader layers | `add_generative_bg_layer { effectId, preset, fxParams, sourceMediaUri, sourceMediaKind, startTime, duration, opacity }`, `list_shaders { category }`, `set_shader_source { layerId, uri, kind }`, `clear_shader_source { layerId }`, `add_procedural_filter_layer { effectId, preset, fxParams }` | Scope `background` ids - the generative backgrounds plus the shader transitions and `lightleak`; `list_shaders {}` returns the current set with its thematic buckets. A new shader layer stretches to the canvas and lands at trackIndex 0 (front); send it back with `reorder_layer { layerId, position: "back" }`. Every background shader has a `transparentBg` param for overlaying footage. |
@@ -54,7 +54,7 @@ You are the finishing artist. Every look below is stored as fields on a layer (`
 | `cartoon` | mode 0..5, amount, intensity | Cartoon Classic, Bold Cartoon, Comic Pop, Anime Cel, Watercolor, Wet Watercolor, Oil Paint, Thick Oil, Pop Art Pink, Pop Art Blue |
 | `lightflicker` | mode 0..6, amount, speed, intensity | Film Projector, Silent Film, Club Strobe, Soft Pulse, Neon Sign, Broken Neon, Candlelight, Fireside, Lightning Storm, Party Hue, Disco Wash |
 
-Other scope-filter ids worth knowing: `colorgrade` (24 presets: Warm Pop, Cool Cinematic, Bleach Bypass, Day for Night, Golden Hour, Blue Hour ...), `halation` (Classic Halation, Dreamy Red ...), `vignette` (Classic, Heavy, Subtle, Cool Edge, Warm Glow), `oldfilm`, `gateweave`, `noir`, `duotone`, `bloomglow`, `glitchrgb`, `vcrdistortion`, `halftone`, `pixelate`, `chromaticaberration`, `noisefilter` (Film Grain, Vintage VHS, 8mm ...), `phonemockup`. Three more are the raw material the assisted tools below drive: `compoundblur` (per-pixel blur from a control image), `displacementmap` (2D warp from a control image) and `censorblur` (one pixelated or blurred box, uv-placed). The full list with param keys is in `references/effects-catalog.md`.
+Other scope-filter ids worth knowing: `colorgrade` (24 presets: Warm Pop, Cool Cinematic, Bleach Bypass, Day for Night, Golden Hour, Blue Hour ...), `halation` (Classic Halation, Dreamy Red ...), `vignette` (Classic, Heavy, Subtle, Cool Edge, Warm Glow), `oldfilm`, `gateweave`, `noir`, `duotone`, `bloomglow`, `glitchrgb`, `vcrdistortion`, `halftone`, `pixelate`, `chromaticaberration`, `noisefilter` (Film Grain, Vintage VHS, 8mm ...), `phonemockup`. Three more are the raw material the assisted tools below drive: `compoundblur` (per-pixel blur from a control image), `displacementmap` (2D warp from a control image) and `censorblur` (one pixelated or blurred box, uv-placed). Three work on the ALPHA channel, so they need a layer that has one - a PNG or sticker, or a clip after `set_layer_chroma_key` / `set_layer_background_remover` - and do nothing on opaque full-frame video: `morphology` (Choke & Spread - `morphOp` 0 erodes the matte inward, 1 dilates it outward, for killing a green fringe or closing a hole the key left), `dropshadow` (offset, blurred shadow cast from the alpha; it clips at the layer's own bounds, so keep the subject off the edge) and `invert` (`amount` 0..1 partial negative, or `lumaOnly: 1` to invert brightness and keep hue - the all-or-nothing negative in `set_layer_video_effects` is a separate, older entry with the same id). The full list with param keys is in `references/effects-catalog.md`.
 
 ## Stacking rules
 
@@ -126,7 +126,7 @@ set_layer_shader_filter { layerId: "video0", effectId: "censorblur", preset: "Fa
 
 `censorblur` is placed in normalized layer uv: `centerX` / `centerY` 0..1, `width` / `height` 0.02..1, `feather` 0..0.3, `cellSize` 2..80, `blurRadius` 0..60, `pixelate` 0 or 1.
 
-Two more failures are deliberately distinct, because for a privacy tool "no faces present" and "detection never ran" must not look the same: `faceBlur.NO_FACE_FOUND` (nothing scored above `minScore` - lower it, or censor manually) and `faceBlur.DETECTION_UNAVAILABLE` (the detector produced nothing at all; the iOS Simulator cancels face requests, so this one needs real hardware). It never censors a guessed region.
+Two more failures are deliberately distinct, because for a privacy tool "no faces present" and "detection never ran" must not look the same: `faceBlur.NO_FACE_FOUND` (nothing scored above `minScore` - lower it, or censor manually) and `faceBlur.DETECTION_UNAVAILABLE` (the detector produced nothing at all). It never censors a guessed region.
 
 There is no remove tool. Undo is the clean route; otherwise clear BOTH halves, because the tracking lives in a discrete keyframe track and the static chain is only its first frame:
 
@@ -189,6 +189,17 @@ reorder_layer { layerId: "generativeBg0", position: "back" }      // example id;
 set_layer_border_glow { layerId: "text0", mode: "breathe", color: "#7DF9FF", radius: 24, intensity: 85, layers: 2 }
 capture_canvas { timeSec: 1 }
 ```
+
+Fireworks over a clip, then a fractal zoom behind the end title.
+
+```
+add_generative_bg_layer { effectId: "fireworks", preset: "Fireworks Overlay", startTime: 0, duration: 6 }   // transparent: only the bursts, over the clip below
+add_generative_bg_layer { effectId: "fractalzoom", preset: "Julia Drift", startTime: 6, duration: 8 }
+reorder_layer { layerId: "generativeBg1", position: "back" }      // example id; keep the title on top of the fractal
+capture_canvas { timeSec: 3 }
+```
+
+Fireworks: `density` 1-6 bursts in the air at once, `burstSize`, `gravity`, `trail` (rocket and spark streaks), `rainbow` 0 keeps every burst in Colour A / Colour B, 1 gives each its own hue; `sky` paints only in opaque mode. Fractal Zoom: `fractal` `mandelbrot` | `julia`; the zoom eases in and back out (24 s a cycle at `speed` 1), `depth` 1-8 sets how far it goes; `iterations` (Detail, 32-160) is the cost knob - lower it for long exports on older Android phones; `bands`, `rainbow` and `cycle` shape the colour.
 
 Light leak overlay and a Polaroid frame on a photo.
 
