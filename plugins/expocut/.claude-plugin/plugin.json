@@ -1,8 +1,8 @@
 {
   "name": "expocut",
   "displayName": "ExpoCut",
-  "version": "0.3.0",
-  "description": "Connect Claude Code to the ExpoCut video editor on your phone over local Wi-Fi: 340+ MCP tools to build, review and export videos, plus ExpoCut's editing skills.",
+  "version": "0.4.0",
+  "description": "ExpoCut's editing skills and pairing commands for Claude Code: drive the ExpoCut video editor's built-in MCP server (340+ tools) on your phone over local Wi-Fi to build, review and export videos.",
   "author": {
     "name": "ExpoCut",
     "url": "https://expocut.com"
@@ -23,18 +23,5 @@
     "reels",
     "tiktok"
   ],
-  "repository": "https://github.com/expocut/claude-plugin",
-  "userConfig": {
-    "server_url": {
-      "type": "string",
-      "title": "Server URL",
-      "description": "Shown in ExpoCut → Settings → AI Agent (MCP Server), for example http://192.168.1.20:7333/mcp. The phone and this computer must be on the same Wi-Fi. Update it here if the phone's address changes."
-    },
-    "token": {
-      "type": "string",
-      "title": "Bearer Token",
-      "description": "Shown next to the Server URL in ExpoCut. Stored in your system credential store and sent only to the Server URL above. Tap Rotate in the app to revoke it.",
-      "sensitive": true
-    }
-  }
+  "repository": "https://github.com/expocut/claude-plugin"
 }

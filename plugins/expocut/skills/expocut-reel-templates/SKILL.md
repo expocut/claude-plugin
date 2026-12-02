@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance for hand-authoring the JSON; becomes hands-on when paired with the ExpoCut in-app MCP server (build in the editor, then export the reel).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.0.1"
   homepage: https://expocut.com/skill.html
 ---
 # Perfect reel templates with ExpoCut
@@ -263,6 +263,8 @@ made in the editor afterwards (`update_layer` patches take **seconds**) can be c
 | `reference/recipes.md` | **Start here.** Export-verified copy-paste blocks: grid photo card, full-screen Ken-Burns photo, beat-synced video segment, light-leak overlay, typewriter text, SVG background, the z-stack helper, units cheat-sheet, and the sim test loop. |
 | `reference/layer-capability-matrix.json` | Which fields are safe on which layer type (`ok` / `canvasOnly` / `breaks`), plus units, validator rules, tool quirks and Wizard behaviour. Machine-readable. |
 | `reference/validate-reel.mjs` | Offline linter — `node validate-reel.mjs my-reel.json`. Catches unit mix-ups, duplicate/empty tracks, orphan slotRefs, `file://` paths, gradient-id collisions, illegal field/type combos and text hidden behind full-canvas media, in <1s instead of a 60s export round-trip. |
+
+If `reference/validate-reel.mjs` is missing (the Claude Code plugin ships text files only), the same linter is published at https://expocut.com/skills/expocut-reel-templates/reference/validate-reel.mjs. Ask the user before downloading it; otherwise check the §11 list and the matrix by hand.
 | `reference/schema.md` | Compact field reference. |
 | `reference/starter-4x5.json` | Minimal valid skeleton to copy. |
 | `reference/examples/` | Two complete worked templates + their generator. |

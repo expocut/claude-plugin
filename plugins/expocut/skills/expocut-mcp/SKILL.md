@@ -4,29 +4,30 @@ description: "How to drive the ExpoCut mobile video editor through its MCP tools
 license: MIT
 metadata:
   author: ExpoCut (expocut.com)
-  version: "4.0.0"
+  version: "4.1.0"
   homepage: https://expocut.com/mcp.html
 ---
 # Driving ExpoCut over MCP
 
 ExpoCut is a multi-track video editor for iOS and Android. It embeds an MCP
 server that only listens on the phone's private network address. The
-`expocut` MCP server in Claude Code connects straight to that address over
-HTTP with the user's Bearer Token; nothing goes through the internet.
+user registers it in Claude Code once as an HTTP MCP server named `expocut`
+(see below); Claude Code then connects straight to that address with the
+user's Bearer Token. Nothing goes through the internet.
 
 ## Connection model
 
 - The phone must be **awake with ExpoCut in the foreground** and on the
   **same Wi-Fi** as this computer. The server stops when the app is suspended.
-- The user pairs once in the plugin's settings: `/plugin` → **Installed** →
-  **expocut** → **Configure options**, with the Server URL and Bearer Token
-  from **ExpoCut → Settings → AI Agent (MCP Server)**, then `/reload-plugins`.
-  The token lives in the system credential store.
+- The user pairs once, in a terminal of their own, with the Server URL and
+  Bearer Token from **ExpoCut → Settings → AI Agent (MCP Server)**:
+  `claude mcp add --transport http expocut YOUR_SERVER_URL --header "Authorization: Bearer YOUR_TOKEN" --scope user`.
+  `/expocut:connect` walks through it. Never run that command for them.
 - `ping` is the cheapest check that ExpoCut answers. If ExpoCut tools fail
   with a connection or authentication error, or are missing entirely, stop
   and give the checklist below instead of retrying blindly.
 - Never ask the user to paste the token into chat, and never write tokens
-  into project files; it belongs in **Configure options** only.
+  into project files; it belongs only in their own `claude mcp add` command.
 
 ## When ExpoCut is not connected
 
@@ -36,11 +37,10 @@ Tell the user, in order:
 2. On iPhone/iPad, allow **Local Network** access when prompted (or in
    Settings → Privacy & Security → Local Network → ExpoCut).
 3. Keep the phone on the same Wi-Fi and unlocked with ExpoCut open.
-4. Check that the Server URL in `/plugin` → **Installed** → **expocut** →
-   **Configure options** matches the one ExpoCut shows now (phones can get a
-   new address), and that the token is current (it changes when **Rotate** is
-   tapped). Then run `/reload-plugins` and `/expocut:status` to re-check.
-   `/expocut:connect` walks through pairing.
+4. If ExpoCut was never added, or its address or token changed (phones can
+   get a new address; **Rotate** changes the token), re-add the server as in
+   `/expocut:connect`, restart Claude Code or reconnect expocut in `/mcp`, and
+   run `/expocut:status` to re-check.
 
 ## Conventions every tool follows
 

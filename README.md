@@ -1,8 +1,8 @@
 # ExpoCut for Claude Code
 
-**Edit videos on your phone from your terminal.** This plugin connects Claude
-Code to [ExpoCut](https://expocut.com), the mobile video editor with an MCP
-server built in, over your local Wi-Fi. No cloud, no upload: Claude talks to the
+**Edit videos on your phone from your terminal.** This plugin teaches Claude
+Code to drive [ExpoCut](https://expocut.com), the mobile video editor with an
+MCP server built in, over your local Wi-Fi. No cloud, no upload: Claude talks to the
 app on your phone, and every edit lands live on the timeline where you can undo
 it.
 
@@ -21,8 +21,7 @@ What you get:
   captions, data widgets, templates and brand kits. Each ships the exact tool
   signatures, generated from the app's code.
 - **Nothing to install on the computer.** Claude Code talks to the phone
-  directly over your Wi-Fi with the token you paste into the plugin's
-  settings, kept in your system credential store.
+  directly over your Wi-Fi; you add it once with `claude mcp add`.
 
 ## Install
 
@@ -35,9 +34,14 @@ claude plugin install expocut
 `claude plugin install expocut@expocut-plugins`.)
 
 Then in ExpoCut open **Settings → AI Agent (MCP Server)**, switch it on, and
-copy the **Server URL** and **Bearer Token**. In Claude Code run `/plugin`, open
-**Installed → expocut → Configure options**, paste both, and run
-`/reload-plugins`. `/expocut:connect` walks you through it.
+copy the **Server URL** and **Bearer Token**. Add ExpoCut to Claude Code once:
+
+```bash
+claude mcp add --transport http expocut YOUR_SERVER_URL --header "Authorization: Bearer YOUR_TOKEN" --scope user
+```
+
+Restart Claude Code and run `/expocut:status`. `/expocut:connect` walks you
+through it.
 
 Needs the phone on the same Wi-Fi. Full guide and troubleshooting: [plugins/expocut/README.md](plugins/expocut/README.md).
 
@@ -63,7 +67,7 @@ Layout:
 
 ```
 .claude-plugin/marketplace.json   the marketplace (lists ./plugins/expocut)
-plugins/expocut/                  the plugin: .mcp.json, commands/, skills/
+plugins/expocut/                  the plugin: commands/, skills/ (Markdown + JSON only)
 desktop-extension/                bridge/, manifest + build script for the Claude Desktop extension
 ```
 
