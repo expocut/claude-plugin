@@ -186,8 +186,9 @@ const BANNED = [
 const pluginDir = join(root, 'plugins', 'expocut');
 for (const rel of walk(pluginDir, pluginDir)) {
   const s = readFileSync(join(pluginDir, rel), 'utf8');
-  for (const re of [...BANNED, /claude mcp add/]) {
-    if (re.source === 'claude mcp add' && rel === 'README.md') continue; // README is where pairing lives
+  // The directory refuses plugin text that adds an MCP server the plugin does
+  // not declare (DP_TAG_BOUNCE); setup lives on expocut.com and the repo README.
+  for (const re of [...BANNED, /claude mcp (add|remove|get)|--header|Bearer /]) {
     const m = s.match(re);
     if (m) problems.push(`${rel}: still contains ${JSON.stringify(m[0])}`);
   }

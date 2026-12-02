@@ -4,16 +4,16 @@ description: "How to drive the ExpoCut mobile video editor through its MCP tools
 license: MIT
 metadata:
   author: ExpoCut (expocut.com)
-  version: "4.2.0"
+  version: "4.3.0"
   homepage: https://expocut.com/mcp.html
 ---
 # Driving ExpoCut over MCP
 
 ExpoCut is a multi-track video editor for iOS and Android. It embeds an MCP
 server that only listens on the phone's private network address; nothing
-goes through the internet. The user connects that server to Claude Code
-themselves, once, as described in this plugin's README. These skills teach
-you how to use its tools.
+goes through the internet. The user turns it on in the app and makes it
+available to Claude Code themselves (https://expocut.com/mcp.html). These
+skills teach you how to use its tools.
 
 ## Connection model
 
@@ -33,9 +33,9 @@ Tell the user, in order:
 2. On iPhone/iPad, allow **Local Network** access when prompted (or in
    Settings → Privacy & Security → Local Network → ExpoCut).
 3. Keep the phone on the same Wi-Fi and unlocked with ExpoCut open.
-4. If ExpoCut was never connected, or its Server URL or token changed (phones
-   can get a new address; **Rotate** changes the token), follow "Connect your
-   phone" in the plugin's README, then run `/expocut:status` to re-check.
+4. If the ExpoCut tools are missing, or the address or token ExpoCut shows
+   changed (phones can get a new address; **Rotate** changes the token), point
+   the user to https://expocut.com/mcp.html, then run `/expocut:status`.
 
 ## Conventions every tool follows
 

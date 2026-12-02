@@ -13,52 +13,30 @@ claude plugin marketplace add expocut/claude-plugin
 claude plugin install expocut
 ```
 
-Requirements: Claude Code 2.x, and ExpoCut on a phone or tablet on the same
-Wi-Fi as this computer.
+Requirements: Claude Code 2.x, and the ExpoCut app on a phone or tablet on
+the same Wi-Fi as this computer.
 
-## Connect your phone
+## Before you start
 
-ExpoCut's MCP server is one you host yourself: it runs inside the ExpoCut app
-on your own phone and only listens on your local network. Connect it to Claude
-Code once:
-
-1. In ExpoCut open **Settings → AI Agent (MCP Server)** and turn it on.
-   On iPhone/iPad, allow **Local Network** access when iOS asks.
-2. In your own terminal, add it as an HTTP MCP server named `expocut`, typing
-   the whole **Server URL** and the **Bearer Token** exactly as ExpoCut shows
-   them (the URL looks like `http://192.168.1.20:7333/mcp`):
-
-   ```bash
-   claude mcp add --transport http expocut <Server URL> --header "Authorization: Bearer <Bearer Token>" --scope user
-   ```
-
-3. Restart Claude Code, then run `/expocut:status`.
-
-Then try "list my ExpoCut projects" or "make a 15-second 9:16 reel from my
-last project".
-
-When the phone gets a new Wi-Fi address, or you tap **Rotate** in ExpoCut, run
-`claude mcp remove expocut --scope user` and add it again with the new values.
-To disconnect, remove it the same way and tap **Rotate** to revoke the token.
-The full tool reference is at https://expocut.com/mcp.html.
+These skills drive the MCP server built into the ExpoCut app; the plugin does
+not connect to it or set it up. Turn it on in ExpoCut under **Settings → AI
+Agent (MCP Server)**; https://expocut.com/mcp.html explains how to use it with
+Claude Code. Then run `/expocut:status`, and try "list my ExpoCut projects" or
+"make a 15-second 9:16 reel from my last project".
 
 **Upgrading from 0.2.x–0.4.x:** the plugin no longer sets up the connection or
-ships `/expocut:connect` and `/expocut:disconnect`; connect once as above.
+ships `/expocut:connect` and `/expocut:disconnect`.
 
 ## Troubleshooting
 
-- **expocut shows as failed in `/mcp`**: the phone is asleep, ExpoCut is in
-  the background, you are on different networks, or the phone got a new
-  address. Guest Wi-Fi and "AP isolation" block phone-to-computer traffic.
-  Compare `claude mcp get expocut` with the Server URL ExpoCut shows; if it
-  changed, remove and re-add the server, then restart Claude Code.
-- **expocut needs authentication in `/mcp`**: the token was rotated in
-  ExpoCut. Remove and re-add the server with the new token.
+- **`/expocut:status` says ExpoCut doesn't answer**: the phone is asleep,
+  ExpoCut is in the background, or the phone and this computer are on
+  different networks. Guest Wi-Fi and "AP isolation" block phone-to-computer
+  traffic. The address ExpoCut shows can also change after the phone
+  reconnects to Wi-Fi.
 - **iPhone shows the server as running but nothing connects**: Local Network
   permission was denied. Enable ExpoCut under Settings → Privacy & Security →
   Local Network.
-- **Tools do not appear after connecting**: restart Claude Code, or run `/mcp`
-  and reconnect `expocut`. Check that `claude mcp list` shows it.
 
 ## Tools the skills use
 
