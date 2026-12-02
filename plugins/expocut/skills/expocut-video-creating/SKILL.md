@@ -1,6 +1,6 @@
 ---
 name: expocut-video-creating
-description: "Entry skill for making any video in the ExpoCut mobile editor through its in-app MCP server: asks two or three intent questions (platform, length, vibe, source), creates or opens the project, adds video, image and audio from local files or Pexels and Freesound stock, sequences clips, trims and splits, drops a title, previews cheaply, saves and exports. Use whenever someone says make a video, reel, TikTok, Short, YouTube video, promo, montage, slideshow, edit my clips, add stock footage, add music, put a title on it, trim, split, export, render, or wants to start. Also the router: it names all sixteen expocut-* specialists (editor-ops, motion-graphics, compositing, social-speed-edit, color-grading, fx-looks, audio-post, voice-narration, kinetic-captions, data-widgets, shapes-layouts, template-import, templates-brand, reel-templates, asset-authoring, retention-playbook) with trigger phrases. Not for keyframes, grading, captions, stems or template authoring alone; open that sibling."
+description: "Entry skill for making any video in the ExpoCut mobile editor through its in-app MCP server: asks two or three intent questions (platform, length, vibe, source), creates or opens the project, adds video, image and audio from local files or Pexels stock, sequences clips, trims and splits, drops a title, previews cheaply, saves and exports. Use whenever someone says make a video, reel, TikTok, Short, YouTube video, promo, montage, slideshow, edit my clips, add stock footage, add music, put a title on it, trim, split, export, render, or wants to start. Also the router: it names all sixteen expocut-* specialists (editor-ops, motion-graphics, compositing, social-speed-edit, color-grading, fx-looks, audio-post, voice-narration, kinetic-captions, data-widgets, shapes-layouts, template-import, templates-brand, reel-templates, asset-authoring, retention-playbook) with trigger phrases. Not for keyframes, grading, captions, stems or template authoring alone; open that sibling."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
@@ -47,7 +47,7 @@ Ask at most three short questions, then act:
    are 1:1 or 4:5. This fixes `aspectRatio` and the target duration.
 2. Vibe: cinematic, upbeat social, vlog, tutorial, promo. This picks pacing, music and the title look.
 3. Source: the user's own clips (they must already be on the phone; tools take `file://` URIs or absolute paths) or
-   stock (Pexels video/photos, Freesound music), and whether they want music.
+   stock (Pexels video/photos), and whether they have a music file or link of their own.
 
 Then check state: `get_active_project` never throws (`projectId: null` means nothing is open);
 `list_projects` shows what exists. Conventions every call obeys:
@@ -84,10 +84,9 @@ Then check state: `get_active_project` never throws (`projectId: null` means not
      then `add_stock_image_layer { photoId: 36620444, startTime: 4, duration: 3 }`.
    - Several clips in one call: `add_clip_sequence` (see recipe 2). It places clips back to back,
      adds a push-in, an out-transition and an optional label per clip, and returns the real ids.
-5. Music. `stock_search_music { query: "upbeat acoustic", category: "music", sort: "downloads_desc", minDuration: 15, maxDuration: 60 }`
-   returns `id`, `duration`, `license` and a preview url; then
-   `add_stock_music_layer { soundId: 123456, startTime: 0, duration: 15, volume: 0.6, fadeInMs: 300, fadeOutMs: 1200 }`.
-   Freesound clips are the public preview MP3s (fine for social); quote the `license` field to the user.
+5. Music. Use the user's own track: `add_audio_layer { uri: "file:///…/track.mp3", startTime: 0, duration: 15, volume: 0.6 }`
+   (a direct https URL also works), then `set_layer_fade { layerId, fadeInMs: 300, fadeOutMs: 1200 }`.
+   There is no stock music search; if the user has no track, offer `tts_add_audio_layer` narration or keep the clips' own sound.
    Silence a clip's own sound with `mute_video_audio { layerId, muted: true }`.
 6. Cuts. `trim_layer { layerId, mediaOffsetSec: 2, durationSec: 4, startTimeSec: 0 }` (any subset);
    `split_layer { layerId, atSec: 2 }` (relative to the layer start; the second half is a new id);
@@ -121,8 +120,6 @@ Then check state: `get_active_project` never throws (`projectId: null` means not
 | stock_search_videos / stock_search_photos | Pexels search | query*, orientation landscape/portrait/square, size, minDuration/maxDuration (s), perPage |
 | stock_popular_videos / stock_curated_photos | Pexels feeds without a query | page, perPage, minDuration/maxDuration |
 | add_stock_video_layer / add_stock_image_layer | download + place | videoId or photoId (or url), startTime, duration, qualityHint best/sd |
-| stock_search_music / stock_trending_music | Freesound search / feed | query, category music/sfx/ambient/vocals/nature/electronic/cinematic/all, sort, minDuration/maxDuration |
-| add_stock_music_layer | download + place audio | soundId (or url), startTime, duration (default full clip), volume 0..1, fadeInMs/fadeOutMs |
 | add_clip_sequence | N clips back to back with push-in, transitions, labels | clips[] {uri or videoId or stockQuery, durationSec*, label}, transitionStyle, transitionDurationSec, pushIn, labelPosition, labelFontSize, labelFontFamily |
 | trim_layer / split_layer / set_layer_speed | cuts | layerId*, mediaOffsetSec/durationSec/startTimeSec; atSec; speed 0.1..100 |
 | reorder_layer / remove_layer | z-order / delete | layerId*, position front/back/number; id* |
@@ -146,8 +143,8 @@ add_stock_video_layer { videoId: 5386411, startTime: 5, duration: 5 }           
 add_stock_video_layer { videoId: 7438482, startTime: 10, duration: 5 }           // clip C
 set_layer_transition { layerId: "video_…B", in: { id: "dissolve", durationSec: 0.5 } }
 set_layer_transition { layerId: "video_…C", in: { id: "dissolve", durationSec: 0.5 } }
-stock_search_music { query: "warm acoustic morning", category: "music", minDuration: 15 }
-add_stock_music_layer { soundId: 123456, startTime: 0, duration: 15, volume: 0.6, fadeOutMs: 1500 }
+add_audio_layer { uri: "file:///…/morning_acoustic.mp3", startTime: 0, duration: 15, volume: 0.6 }   // the user's own track
+set_layer_fade { layerId: "audio_…", fadeOutMs: 1500 }
 add_text_layer { text: "Wake up different.", fontSize: 72, fontWeight: "700", textColor: "#FFF3D6", fontFamily: "avenir-next", verticalAnchor: "center", startTime: 0.5, duration: 3.5, transitionIn: "fadeIn", transitionInDuration: 0.5, textShadowColor: "#000000", textShadowBlur: 24 }
 describe_canvas { timeSec: 1.5 }
 capture_canvas { timeSec: 1.5 }

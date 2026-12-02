@@ -135,7 +135,7 @@ Layer types & their signature fields:
 | **text** | `content`, `textAlign`, `textFullWidth`, `fontFamily/Weight/Size`, `textColor`, `letterSpacing`, `textAnimInId/OutId/LoopId`, `textAnim*Duration`, shadow, `slotRef` |
 | **image** | `content` (URL) **or** `svgContent`, `naturalWidth/Height`, `scale`/`scaleX`/`scaleY`, `fitMode`, `stretchToCanvas`, `fadeInMs/OutMs`, `cropRect`, `border{}`, `remoteSource{}`, `slotRef` |
 | **video** | `content:""`, `mediaOffset` (trim into source, ms), `fitMode:"fill"`, `stretchToCanvas:true`, `canvasRelativeWidth/Height:100`, `filterId`, `filterIntensity`, `transitionIn`, `transitionInDuration`, `videoEffects[]`, `keyframes`, `colorGradeDelta`, `slotRef` |
-| **audio** | `content`, `volume` (0–1), `fadeInMs/OutMs`, `remoteSource{url,kind:"freesound",sourceId}`, `slotRef` |
+| **audio** | `content`, `volume` (0–1), `fadeInMs/OutMs`, `remoteSource{url,kind:"http",sourceId}`, `slotRef` |
 | **generativeBg** | `effectId` (`lightrays`, `bokehdrift`, …), `fxParams{}`, `canvasRelativeWidth/Height`, `opacity` — full-canvas atmosphere (light bursts, drifting bokeh) |
 
 **One clip, many looks:** a video slot can appear on several segments with different `mediaOffset` + `filterId` per segment (the Velocity reel plays one portrait across 5 beat-synced grades). Great for "single-clip" trending templates.
@@ -178,7 +178,7 @@ A slot is a labeled, typed hole with a default. A layer joins a slot via `slotRe
 
 This is the #1 way a template fails on someone else's device:
 
-- **Every media asset must live at a stable, public URL the app can fetch** — host on the ExpoCut CDN (`https://expocut.b-cdn.net/reels/assets/<template-id>/…`) or a reliable source (Pexels/Freesound previews). Set `remoteSource {url, kind, sourceId}` on video/audio so it re-resolves.
+- **Every media asset must live at a stable, public URL the app can fetch** — host on the ExpoCut CDN (`https://expocut.b-cdn.net/reels/assets/<template-id>/…`) or a reliable source (Pexels previews). Set `remoteSource {url, kind, sourceId}` on video/audio so it re-resolves.
 - **Never reference a local device/simulator file path** (`file:///…`). It exists only on the machine that built it; everywhere else the slot is **empty** ("Required slots are empty: …"). If you built in the editor with a local image, re-import it through the app's picker or upload to the CDN before exporting the template.
 - **Remote raster in the export:** a not-yet-cached remote image can render missing or glitched in the MP4 (a download race). Host it on the trusted CDN and it renders. SVG graphics have no such issue (they're inline).
 - Ship a **`previewVideoUri`** and **`thumbnail`** — the gallery needs both.

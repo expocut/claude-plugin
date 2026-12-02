@@ -5,19 +5,18 @@
 Exact names, parameters and enums of every tool this skill mentions. `*` marks a required parameter.
 Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is milliseconds.
 
-## add_stock_music_layer
+## add_audio_layer
 
-Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure. The audio lands on a new row at the bottom of the timeline, below every picture layer.
+Add an audio layer from any local file:// URI (music, SFX, recordings). For TTS narration specifically use tts_add_audio_layer which generates the WAV first. duration is required (the audio file's length is not auto-detected here). The audio lands on a new row at the bottom of the timeline, below every picture layer.
 
 | param | type | notes |
 | --- | --- | --- |
-| soundId | number |  |
-| url | string |  |
+| uri\* | string |  |
+| name | string |  |
+| mediaOffsetSec | number |  |
 | startTime | number |  |
-| duration | number |  |
-| volume | number | 0..1 layer volume |
-| fadeInMs | number |  |
-| fadeOutMs | number |  |
+| duration\* | number |  |
+| volume | number |  |
 
 ## add_text_layer
 
@@ -119,7 +118,7 @@ Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and vid
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `text.rangeOffset`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). text.rangeOffset (−1..1) slides the per-character range selector window through the text (see set_text_animation_range). |
 | timeMs\* | number | Time on the timeline in milliseconds. |
 | value\* | number | Numeric value at this keyframe. |
 | interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
@@ -212,20 +211,6 @@ Cut a layer into two halves at atSec (relative to the layer's startTime). The fi
 | layerId\* | string |  |
 | atSec\* | number |  |
 
-## stock_search_music
-
-Search Freesound for music / audio clips. Returns id, name, username, duration (seconds), tags, waveform url, and a preview url for each result. Use the returned id with add_stock_music_layer to drop the sound onto the timeline. category buckets: music | sfx | ambient | vocals | nature | electronic | cinematic | all. minDuration / maxDuration are post-filtered client-side. Default sort downloads_desc (most popular first).
-
-| param | type | notes |
-| --- | --- | --- |
-| query | string |  |
-| category | string | one of: `all`, `music`, `sfx`, `ambient`, `vocals`, `nature`, `electronic`, `cinematic` |
-| page | number |  |
-| perPage | number | Default 15 |
-| sort | string | one of: `score`, `duration_desc`, `duration_asc`, `created_desc`, `created_asc`, `downloads_desc`, `downloads_asc`, `rating_desc`, `rating_asc` |
-| minDuration | number | seconds |
-| maxDuration | number | seconds |
-
 ## trim_layer
 
 Trim a video/audio (or any) layer. mediaOffsetSec moves the in-point into the source media; durationSec sets how long the clip plays for on the timeline; startTimeSec moves where on the timeline the clip starts. Pass any subset — omitted fields stay put.
@@ -247,7 +232,7 @@ Jump directly to a specific checkpoint by id.
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). Caption segment/style edits also rebuild word data and resize the timeline clip including its animation tail. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android also supports out-of-plane tilt for transcript and lower-third. iOS captions export their in-plane rotation and scale; out-of-plane tilt for transcript and lower-third is not supported by the iOS encoder.
 
 | param | type | notes |
 | --- | --- | --- |

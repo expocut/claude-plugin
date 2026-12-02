@@ -85,8 +85,8 @@
       "kind": "audio",
       "defaultBinding": {
         "kind": "media",
-        "uri": "https://cdn.freesound.org/previews/208/208520_2305278-hq.mp3",
-        "remoteUrl": "https://cdn.freesound.org/previews/208/208520_2305278-hq.mp3"
+        "uri": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3",
+        "remoteUrl": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3"
       }
     }
   ],

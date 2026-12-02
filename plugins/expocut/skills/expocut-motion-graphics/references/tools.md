@@ -30,6 +30,36 @@ Add a 3D layer that renders live on the canvas and in the export. Give ONE sourc
 | opacity | number | 0..1 |
 | name | string |  |
 
+## camera_move
+
+Bake a kinetic-typography camera move into the project camera (all values become ordinary camera keyframes, so canvas and export match). move: zoom_to_point — zoom to toZoom about a point (anchor {x,y} canvas-%, or the centre of layerIds[0]) that stays still on screen, e.g. a smash zoom into a word; holdSec keeps it. shake — seeded procedural shake added on top: amount (pan, canvas-% 0..10), rotation (deg 0..15), frequency (Hz 0.5..25), octaves 1..4, decay 0..1 (1 = dies away), seed. follow — the camera moves onto each of layerIds as it appears (by start time): moveSec per move, leadSec early, fill (0.2..1 of the frame width; 0 = no zoom), level (turn with rotated words), minZoom / maxZoom. depth_of_field — blur each of layerIds by its distance (Layer.z) from the focus depth: focusFrom → focusTo racks focus over the window, aperture = blur px per depth unit (writes fx.blur keyframes). startSec / durationSec set the window (follow uses the layers’ own times); easing linear|easeIn|easeOut|easeInOut|spring|back. Targeted layers are set to follow the camera.
+
+| param | type | notes |
+| --- | --- | --- |
+| move\* | string | one of: `zoom_to_point`, `shake`, `follow`, `depth_of_field` |
+| startSec | number |  |
+| durationSec | number |  |
+| layerIds | array |  |
+| easing | string | one of: `linear`, `easeIn`, `easeOut`, `easeInOut`, `spring`, `back` |
+| anchor | object |  |
+| toZoom | number |  |
+| holdSec | number |  |
+| amount | number |  |
+| rotation | number |  |
+| frequency | number |  |
+| octaves | number |  |
+| decay | number |  |
+| seed | number |  |
+| moveSec | number |  |
+| leadSec | number |  |
+| fill | number |  |
+| level | boolean |  |
+| minZoom | number |  |
+| maxZoom | number |  |
+| focusFrom | number |  |
+| focusTo | number |  |
+| aperture | number |  |
+
 ## capture_canvas
 
 Capture the editor canvas to a PNG (or JPG) at a given frame and return it as an MCP image block, so you can SEE the project state — layer placement, colors, overlap, final composition. The leading text block is SELF-DESCRIBING for debugging: it reports the captured time, project canvas size (aspectRatio + resolution), total length, layer/track counts, and — most useful — the list of layers actually VISIBLE at that frame (sorted top-most first, each with its computed bounding box in canvas %), so an empty/wrong frame is immediately explainable. DEBUG VIEWS: xray=true dims the composition and draws labeled layer bounding boxes on top; outlinesOnly=true hides content entirely (borders only); grid=true overlays a 10%-step coordinate grid with % labels to pin-point positions — all composable with timeSec. Requires the editor mounted on the active project (Library → tap the project). timeSec scrubs the playhead first; maxWidth defaults to 512 (cap 1024). ANDROID CAVEAT: this capture is a software view-snapshot, which does NOT include camera-based 3D — a layer with rotationX/rotationY renders FLAT here even though the real screen and the export both show the tilt. When that applies to the frame you asked for, the result carries a `warnings` entry naming the affected layers; use capture_export_frame to see the tilt. Do not read a flat capture as a tilt bug on Android.
@@ -92,7 +122,7 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes. Use get_export_allowance to check whether this installation can export right now.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -133,7 +163,7 @@ Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and vid
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `text.rangeOffset`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). text.rangeOffset (−1..1) slides the per-character range selector window through the text (see set_text_animation_range). |
 | timeMs\* | number | Time on the timeline in milliseconds. |
 | value\* | number | Numeric value at this keyframe. |
 | interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
@@ -191,7 +221,7 @@ Replace the easing curve leaving a keyframe at the given time. Use to refine an 
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `text.rangeOffset`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` |
 | timeMs\* | number |  |
 | interp\* | object |  |
 
@@ -371,7 +401,7 @@ Adjust hue / saturation / brightness on an image, video, or shape layer. hue: 0.
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts; an id from fx_register_spec works too, for a declarative layer-fx or filter spec, with params speed, intensity (0-100), loop and the spec's INPUTS. Pass effectId=null or "" to remove the effect: a registered spec when the layer has one, then a background / filter effect, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -505,7 +535,7 @@ Morph a shape layer's outline between 2–8 states — e.g. button → loader �
 
 ## set_text_animation
 
-Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier.
+Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier. inParams / outParams of a per-character preset also take a tunable easing that replaces the preset's: ease 'back' (overshoot 0..4), 'spring' (springStiffness 10..500, springDamping 1..60, springMass 0.2..5 — runs over the real duration) or 'elastic' (elasticPeriod 0.1..1); ease 'preset' or absent keeps the preset's own.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -557,7 +587,7 @@ Cut a layer into two halves at atSec (relative to the layer's startTime). The fi
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). Caption segment/style edits also rebuild word data and resize the timeline clip including its animation tail. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android also supports out-of-plane tilt for transcript and lower-third. iOS captions export their in-plane rotation and scale; out-of-plane tilt for transcript and lower-third is not supported by the iOS encoder.
 
 | param | type | notes |
 | --- | --- | --- |

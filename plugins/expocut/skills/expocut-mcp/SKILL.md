@@ -4,7 +4,7 @@ description: "How to drive the ExpoCut mobile video editor through its MCP tools
 license: MIT
 metadata:
   author: ExpoCut (expocut.com)
-  version: "3.0.0"
+  version: "3.1.0"
   homepage: https://expocut.com/mcp.html
 ---
 # Driving ExpoCut over MCP
@@ -69,11 +69,14 @@ add_video_layer / add_image_layer / add_text_layer …   (time in seconds)
 set_* / update_layer / keyframe_add                     (ids from list_*)
 describe_canvas { timeSec }   cheap, image-free layout readout
 capture_canvas  { timeSec }   a real frame you can look at
+get_export_allowance {}       can this installation export right now?
 export_project  {}            → get_render_status until the file path appears
 ```
 
 Prefer `describe_canvas` for checking geometry and reserve `capture_canvas`
 for judging the look; both drive the live editor, so keep the phone awake.
+If an export is refused, call `get_export_allowance` and tell the user what
+it reports; anything it asks for is done in the app, not over MCP.
 
 ## Where to look things up
 
@@ -85,7 +88,7 @@ for judging the look; both drive the live editor, so keep the phone awake.
 | --- | --- |
 | make a reel / edit these clips / everyday flow | expocut-video-creating |
 | projects, tracks, playback, undo, checkpoints, inspection, export settings | expocut-editor-ops |
-| keyframes, motion paths, camera moves, mask animation | expocut-motion-graphics |
+| keyframes, motion paths, camera moves (follow / smash zoom / shake / depth of field), mask animation | expocut-motion-graphics |
 | blend modes, mattes, parenting, time remap, chroma key, layer fit | expocut-compositing |
 | fast cuts, speed ramps, junction transitions, zoom punches | expocut-social-speed-edit |
 | LUTs, CDL, colour adjust, light regions | expocut-color-grading |

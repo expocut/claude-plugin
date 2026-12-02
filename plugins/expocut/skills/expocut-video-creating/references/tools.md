@@ -95,20 +95,6 @@ Download a Pexels photo and add it as an image layer in the active project. Pass
 | duration | number |  |
 | stretchToCanvas | boolean |  |
 
-## add_stock_music_layer
-
-Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure. The audio lands on a new row at the bottom of the timeline, below every picture layer.
-
-| param | type | notes |
-| --- | --- | --- |
-| soundId | number |  |
-| url | string |  |
-| startTime | number |  |
-| duration | number |  |
-| volume | number | 0..1 layer volume |
-| fadeInMs | number |  |
-| fadeOutMs | number |  |
-
 ## add_stock_video_layer
 
 Download a Pexels video and add it as a video layer. Pass videoId (recommended — picks HD or SD per qualityHint) or a direct url. Layer duration defaults to the clip duration reported by Pexels (in seconds). The layer is fit-to-screen (full-canvas) by default; pass stretchToCanvas:false to letterbox. PLACEMENT: x/y are the TOP-LEFT corner of the layer box in canvas %. They are ignored while the layer fills the canvas; with stretchToCanvas:false and no x/y the clip is CENTRED.
@@ -227,7 +213,7 @@ Describe — as structured TEXT, no image — exactly what is composited at a gi
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes. Use get_export_allowance to check whether this installation can export right now.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -266,7 +252,7 @@ Add or replace a scalar keyframe on a layer. Accepts image, text, shape, and vid
 | param | type | notes |
 | --- | --- | --- |
 | layerId\* | string |  |
-| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). |
+| property\* | string | one of: `transform.x`, `transform.y`, `transform.scale`, `transform.scaleX`, `transform.scaleY`, `transform.rotation`, `transform.rotationX`, `transform.rotationY`, `transform.anchorX`, `transform.anchorY`, `opacity`, `color.hueShift`, `color.saturation`, `color.brightness`, `color.contrast`, `color.intensity`, `fx.blur`, `fx.intensity`, `mask.rect.x`, `mask.rect.y`, `mask.rect.width`, `mask.rect.height`, `mask.feather`, `mask.expansion`, `mask.rotation`, `mask.bandWidth`, `mask.gradientSoftness`, `shape.morph`, `three.explode`, `secondaryEffect.intensity`, `audio.volume`, `filter.id`, `filter.intensity`, `transition.inIntensity`, `transition.outIntensity`, `border.width`, `border.glowIntensity`, `border.cornerRadius`, `text.color.r`, `text.color.g`, `text.color.b`, `text.stroke.color.r`, `text.stroke.color.g`, `text.stroke.color.b`, `text.stroke.width`, `text.letterSpacing`, `text.rangeOffset`, `border.color.r`, `border.color.g`, `border.color.b`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotation`, `rotationX`, `rotationY`, `anchorX`, `anchorY` — Animatable scalar property. Full dot-path (transform.scale) or shorthand (scale) accepted. text.letterSpacing animates tracking in the same unit as the static letterSpacing field (canvas points; negative tightens). text.rangeOffset (−1..1) slides the per-character range selector window through the text (see set_text_animation_range). |
 | timeMs\* | number | Time on the timeline in milliseconds. |
 | value\* | number | Numeric value at this keyframe. |
 | interp | object | Easing leaving this keyframe. Shape: { type: "hold" \| "linear" } \| { type: "bezier", x1, y1, x2, y2 } \| { type: "preset", name: "ease" \| "easeIn" \| "easeOut" \| "easeInOut" \| "bounce" \| "elastic" \| "spring" }. Default linear. |
@@ -457,20 +443,6 @@ Pexels popular video feed. Duration filters are post-filtered client-side.
 | minDuration | number |  |
 | maxDuration | number |  |
 
-## stock_search_music
-
-Search Freesound for music / audio clips. Returns id, name, username, duration (seconds), tags, waveform url, and a preview url for each result. Use the returned id with add_stock_music_layer to drop the sound onto the timeline. category buckets: music | sfx | ambient | vocals | nature | electronic | cinematic | all. minDuration / maxDuration are post-filtered client-side. Default sort downloads_desc (most popular first).
-
-| param | type | notes |
-| --- | --- | --- |
-| query | string |  |
-| category | string | one of: `all`, `music`, `sfx`, `ambient`, `vocals`, `nature`, `electronic`, `cinematic` |
-| page | number |  |
-| perPage | number | Default 15 |
-| sort | string | one of: `score`, `duration_desc`, `duration_asc`, `created_desc`, `created_asc`, `downloads_desc`, `downloads_asc`, `rating_desc`, `rating_asc` |
-| minDuration | number | seconds |
-| maxDuration | number | seconds |
-
 ## stock_search_photos
 
 Search Pexels photos. Returns id, photographer, alt, width/height and a thumbnail url for each result. Use the returned id with add_stock_image_layer to drop the photo onto the canvas. orientation: landscape|portrait|square. color: red|orange|yellow|green|turquoise|blue|violet|pink|brown|black|gray|white.
@@ -498,16 +470,6 @@ Search Pexels videos. Returns id, photographer, duration (seconds), width/height
 | minDuration | number | seconds |
 | maxDuration | number | seconds |
 
-## stock_trending_music
-
-Freesound trending feed (sorted by all-time downloads, no query). Same return shape as stock_search_music. Duration filters are post-filtered client-side.
-
-| param | type | notes |
-| --- | --- | --- |
-| perPage | number |  |
-| minDuration | number |  |
-| maxDuration | number |  |
-
 ## trim_layer
 
 Trim a video/audio (or any) layer. mediaOffsetSec moves the in-point into the source media; durationSec sets how long the clip plays for on the timeline; startTimeSec moves where on the timeline the clip starts. Pass any subset — omitted fields stay put.
@@ -518,6 +480,33 @@ Trim a video/audio (or any) layer. mediaOffsetSec moves the in-point into the so
 | mediaOffsetSec | number |  |
 | durationSec | number |  |
 | startTimeSec | number |  |
+
+## tts_add_audio_layer
+
+Generate speech with the on-device TTS engine (Kokoro; falls back to AVSpeech if Kokoro not downloaded) and add the resulting WAV as an audio layer. Use tts_list_voices to find voiceId. Layer duration defaults to the generated audio length.
+
+Script markers — embed in `text` for dramatic pacing:
+  ...p   paragraph pause (≈850 ms silence)
+  ...s   sentence pause  (≈420 ms silence)
+  ...c   comma beat      (≈160 ms silence)
+  blank line (\n\n) → paragraph break (≈500 ms)
+  [VOICE: am_michael] — switch voice mid-script. Repeat as needed.
+
+Example: "[VOICE: af_bella] Welcome to the show ...p [VOICE: am_michael] Today we explore... ...s a hidden world."
+Call tts_validate_script first to preview the segment count and per-voice breakdown before committing to a long synthesis.
+
+| param | type | notes |
+| --- | --- | --- |
+| text\* | string |  |
+| voiceId | string |  |
+| speed | number | 0.5..2.0; 1.0 default |
+| pitch | number | semitones; 0 default |
+| sampleRate | number | one of: `16000`, `22050`, `44100` |
+| startTime | number |  |
+| duration | number |  |
+| volume | number | 0..1 layer volume |
+| fadeInMs | number |  |
+| fadeOutMs | number |  |
 
 ## update_text
 

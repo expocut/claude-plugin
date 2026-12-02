@@ -123,8 +123,8 @@
       "kind": "audio",
       "defaultBinding": {
         "kind": "media",
-        "uri": "https://cdn.freesound.org/previews/761/761372_16024318-hq.mp3",
-        "remoteUrl": "https://cdn.freesound.org/previews/761/761372_16024318-hq.mp3"
+        "uri": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3",
+        "remoteUrl": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3"
       }
     }
   ],
@@ -1597,7 +1597,7 @@
       "trackIndex": 31,
       "startTime": 0,
       "duration": 8780,
-      "content": "https://cdn.freesound.org/previews/761/761372_16024318-hq.mp3",
+      "content": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3",
       "position": {
         "x": 50,
         "y": 50
@@ -1607,9 +1607,9 @@
       "fadeInMs": 300,
       "fadeOutMs": 900,
       "remoteSource": {
-        "url": "https://cdn.freesound.org/previews/761/761372_16024318-hq.mp3",
-        "kind": "freesound",
-        "sourceId": "761372"
+        "url": "https://expo-sfx.b-cdn.net/sfx/ambience/1f1315eab.mp3",
+        "kind": "http",
+        "sourceId": "253"
       }
     }
   ],

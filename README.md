@@ -12,11 +12,11 @@ it.
 
 What you get:
 
-- **260+ MCP tools** covering the whole editor: projects, clips, keyframes,
+- **340+ MCP tools** covering the whole editor: projects, clips, keyframes,
   masks, text animations, 224 effects, 110 shaders, LUTs and CDL grading, stems
   and ducking, on-device voiceover and captions, Lottie / FCPXML / .mogrt import,
   and export to MP4.
-- **17 editing skills** that teach Claude how a good editor works: reels and
+- **18 editing skills** that teach Claude how a good editor works: reels and
   hooks, motion graphics, compositing, colour, FX looks, audio post, kinetic
   captions, data widgets, templates and brand kits. Each ships the exact tool
   signatures, generated from the app's code.

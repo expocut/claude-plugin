@@ -142,7 +142,7 @@ Duplicate a project — clones its layers, tracks, timelineClips, exportSettings
 
 ## export_project
 
-Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes.
+Render and encode the active project to a video file. Reuses the in-editor export pipeline via a module-scope bridge — the editor must be mounted on this project (open_project auto-navigates so this normally just works). Encoder settings come from set_export_settings + the editor's defaults. Returns the local file:// path of the rendered video on success. Long timelines can take minutes (10-minute internal timeout) — longer than many MCP clients wait for one call. For anything over ~30 s of timeline, or several video layers, pass background:true: the call returns immediately with { started: true } and get_render_status reports isExporting, then lastExportUri (or lastExportError) when the encoder finishes. Use get_export_allowance to check whether this installation can export right now.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -163,7 +163,7 @@ Materialize a full FxSpec from a curated template family and overrides. Template
 
 ## fx_register_spec
 
-Submit a full FxSpec (declarative or shader) and admit it to the registry. Validates shape, checks id format, applies quota / rate limit, then admits. Returns the admitted id; the spec is immediately usable via set_layer_effect.
+Submit a full FxSpec (declarative or shader) and admit it to the registry. Validates shape, checks id format, applies quota / rate limit, then admits. Returns the admitted id. A declarative spec with kind layer-fx or filter is immediately usable via set_layer_effect, in the preview and in exports; its tracks drive translateX/Y, scale, scaleX/Y, rotation, opacity, hueShift, saturation, brightness, contrast and blur over the layer. Colour params preview on image and video layers only; on other layers they show in the export alone. A layer keeps the copy it was given, so later changes to the spec need another set_layer_effect. Shader specs and transition / generator specs are stored but cannot be applied to a layer yet; the result carries a warning when that is the case.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -197,6 +197,12 @@ Get the full schema for ONE effect — every param's kind, default, range, and u
 | param | type | notes |
 | --- | --- | --- |
 | id\* | string |  |
+
+## get_export_allowance
+
+Read whether this installation can export right now, without exporting. Other export checks still apply.
+
+No parameters.
 
 ## get_layer
 
@@ -639,7 +645,7 @@ Crop an image or video layer to a sub-rectangle of the source. All four values a
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts; an id from fx_register_spec works too, for a declarative layer-fx or filter spec, with params speed, intensity (0-100), loop and the spec's INPUTS. Pass effectId=null or "" to remove the effect: a registered spec when the layer has one, then a background / filter effect, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -893,7 +899,7 @@ Pan a stretchToCanvas layer within the canvas (percentage of canvas, can be nega
 
 ## set_text_animation
 
-Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier.
+Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier. inParams / outParams of a per-character preset also take a tunable easing that replaces the preset's: ease 'back' (overshoot 0..4), 'spring' (springStiffness 10..500, springDamping 1..60, springMass 0.2..5 — runs over the real duration) or 'elastic' (elasticPeriod 0.1..1); ease 'preset' or absent keeps the preset's own.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -965,7 +971,7 @@ Replace a text layer's per-range style runs with the provided array. Each run co
 
 ## set_text_wrap_box
 
-Set the wrap-box width / horizontal offset of a text layer as a fraction of canvas width (0..1). Lets you tighten the wrap box without changing the font size.
+Set the wrap width of a text or transcript layer as a fraction of canvas width (0.08..2), matching the canvas arrows. Lets you tighten the wrap box without changing the font size.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -994,7 +1000,7 @@ Map playhead time → source-media time for a video/audio layer. Enables speed c
 
 ## set_track_matte
 
-Composite this layer through another layer's alpha (or luma) as a track matte. mode: alpha | alpha-inverted | luma | luma-inverted. By AE convention the matte source is hidden — pass keepSourceVisible=true to override.
+Composite this layer through another layer's alpha (or luma) as a track matte. The source as it is drawn on the frame (position, scale, rotation, keyframes, effects) masks this layer as it is drawn, on the canvas and in the export; any visual layer can be either side. mode: alpha | alpha-inverted | luma | luma-inverted. While the source is off screen the matte is empty: this layer disappears (inverted: shows whole). By AE convention the matte source is hidden — pass keepSourceVisible=true to override.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -1059,7 +1065,7 @@ Detach a video layer's embedded audio into a separate audio Layer + Track. The v
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). Caption segment/style edits also rebuild word data and resize the timeline clip including its animation tail. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android also supports out-of-plane tilt for transcript and lower-third. iOS captions export their in-plane rotation and scale; out-of-plane tilt for transcript and lower-third is not supported by the iOS encoder.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -1086,7 +1092,7 @@ Edit the core properties of an EXISTING text layer (the Edit Text ▸ Text tab):
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source), fxkit → fxKitConfig (kind, text — lists one item per line —, title, accent #RRGGBB, images — up to 8 picture URIs by slot for grid / fan, labels — a view count per fan phone, params — per-kind settings such as theme, speed, gap, angle, thickness, direction; preset — a one-tap look that replaces the style settings and accent (quote: corporate, executive, wedding, christmas, eid, diwali…; tweak with params in a later call); a new kind keeps the layer box, so move / resize it with update_layer). character → characterConfig (characterId, keyframes, frameKeys, voice, gaze, look, accessories, style, flip — the same fields add_widget_layer documents; nested objects merge, lists such as keyframes replace whole). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |

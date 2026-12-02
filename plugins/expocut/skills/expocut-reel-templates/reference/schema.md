@@ -58,7 +58,7 @@ Common: `scale`, `scaleX`, `scaleY`, `fitMode` (`contain|cover|fill`), `stretchT
 `keyframes:{tracks:[{property,keyframes:[{t,v,interp}]}]}`  ← **t in MICROSECONDS**.
 
 ### audio
-`content` (URL), `volume` (0–1), `fadeInMs`, `fadeOutMs`, `remoteSource{url,kind:"freesound",sourceId}`.
+`content` (URL), `volume` (0–1), `fadeInMs`, `fadeOutMs`, `remoteSource{url,kind:"http",sourceId}`.
 
 ### generativeBg
 `effectId` (`lightrays`,`bokehdrift`), `fxParams{...}`, `canvasRelativeWidth/Height`, `opacity`.

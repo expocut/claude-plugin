@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.5.0"
+  version: "3.6.0"
   homepage: https://expocut.com/skill.html
 ---
 # Motion graphics with ExpoCut
@@ -108,6 +108,7 @@ Most-used properties (full table with units in references/keyframe-properties.md
 | list_keyframe_properties | catalog | layerType filter |
 | set_layer_motion_path / clear_motion_path / list_motion_path_presets | preset paths | presetId, scale 0.05..1.2, offsetX/Y canvas %, rotateDeg, orientToPath, autoReverse, phase 0..1 |
 | set_camera | project camera | panXTrack, panYTrack, panZTrack, zoomTrack, rotationTrack as { keyframes: [{ t: microseconds, v }] }, parallaxStrength 0..1, clear |
+| camera_move | one-call camera move baked into camera keyframes | move zoom_to_point / shake / follow / depth_of_field; startSec, durationSec, layerIds, easing linear·easeIn·easeOut·easeInOut·spring·back; plus the move's own options (see "Camera moves in one call") |
 | update_layer | camera opt-in | patch: { cameraEnabled: true, z: -1..1 } |
 | create_mask_animation | mask reveal in one call | shape, pattern, curve, or custom keyframes |
 | set_layer_mask | static mask plus cinematic content motion | effect: { type: "kenBurns", intensity, speed, curve } |
@@ -155,6 +156,30 @@ you want to keep. set_camera { clear: true } removes it. Camera keyframes sent t
 are linear (the handler keeps only `t` and `v`), so add intermediate keyframes when you
 want an eased feel. The camera runs last, after keyframes and motion paths, and exports on
 both platforms.
+
+### Camera moves in one call
+
+camera_move bakes a kinetic-typography move on top of whatever camera is already there and
+switches every layer in `layerIds` to follow the camera. Eased moves are written as one
+linear key per frame, so the easing survives canvas and export.
+
+- `zoom_to_point`: zoom to `toZoom` (0.2..8, default 2.5) about a point that stays still on
+  screen: `anchor { x, y }` in canvas %, or the centre of `layerIds[0]`. `holdSec` keeps the
+  zoom before the window ends. The smash zoom into one word.
+- `shake`: seeded procedural shake added on top: `amount` pan in canvas % (0..10, default
+  1.5), `rotation` degrees (0..15), `frequency` Hz (0.5..25, default 8), `octaves` 1..4,
+  `decay` 0..1 (1 dies away), `seed`. Impacts, bass hits.
+- `follow`: the camera travels to each of `layerIds` as it appears (by the layers' own start
+  times, so startSec/durationSec are ignored): `moveSec` per move (default 0.45), `leadSec`
+  early (0.12), `fill` 0.2..1 of the frame width the target fills (0 = no zoom, default 0.6),
+  `level` turns with rotated words, `minZoom` / `maxZoom` (0.6 / 3).
+- `depth_of_field`: blurs each of `layerIds` by its distance from the focus depth using the
+  layer's `z`; `focusFrom` → `focusTo` (-1..1) racks focus over the window, `aperture` is blur
+  px per depth unit (0..40, default 10). Writes `fx.blur` keyframes on those layers and keeps
+  their other tracks.
+
+set_camera afterwards replaces the whole camera, so a later set_camera wipes camera_move
+keys; run camera_move last, or read the returned `camera` and pass its tracks back.
 
 ## Mask animation in one call
 
@@ -246,6 +271,18 @@ preview_filmstrip { fromSec: 0, toSec: 4, frames: 6 }
 
 The title (z 0.8) drifts most, the background (z -0.6) least, which reads as depth. Keep
 zoom under 1.3 on 1080p sources or the near layers soften.
+
+### 3b. Kinetic-type camera: follow the words, smash in, shake (text0..text3 appear in turn, 0–4 s)
+
+```
+camera_move { move: "follow", layerIds: ["text0", "text1", "text2", "text3"], fill: 0.55, level: true }
+camera_move { move: "zoom_to_point", layerIds: ["text3"], startSec: 3.2, durationSec: 0.25, toZoom: 3, easing: "back", holdSec: 0.3 }
+camera_move { move: "shake", startSec: 3.45, durationSec: 0.4, amount: 2, rotation: 2, decay: 1 }
+preview_filmstrip { fromSec: 0, toSec: 4, frames: 8 }
+```
+
+Place and time the words first (expocut-kinetic-captions); the camera reads their positions
+and start times. Each call builds on the camera the last one left, so order matters.
 
 ### 4. Mask wipe reveal on a clip that starts at 0
 

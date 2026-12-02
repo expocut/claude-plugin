@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.2.0"
+  version: "3.2.1"
   homepage: https://expocut.com/skill.html
 ---
 
@@ -297,3 +297,7 @@ Then hand the registration itself to expocut-asset-authoring.
 - Siblings: expocut-video-creating (adding media and text), expocut-motion-graphics (keyframes,
   camera), expocut-compositing (fit, anchor, crop, blend), expocut-fx-looks (effect schemas),
   expocut-asset-authoring (registering custom fx, LUTs, borders and mask shapes).
+
+## Export allowance
+
+Call get_export_allowance before export_project when checking access. It reports whether this installation can export right now; relay what it says to the user. Anything it asks the user to do happens in the app, and the export pipeline enforces it.

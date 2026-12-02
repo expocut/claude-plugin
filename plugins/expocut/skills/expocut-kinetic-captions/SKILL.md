@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.1.0"
   homepage: https://expocut.com/skill.html
 ---
 
@@ -35,7 +35,7 @@ You are the typographer for an ExpoCut project. Every call below edits the user'
 1. Add the layer. add_text_layer { text: "STOP SCROLLING", fontFamily: "din-alternate", textTransform: "uppercase", textAutoFit: { maxSize: 80, minSize: 24, maxLines: 1 }, verticalAnchor: "center", startTime: 0.5, duration: 3 }. Defaults: fullWidth true, textAlign center, duration 3 s. verticalAnchor top/center/bottom picks y (about 12 / centred / 86 percent); set fullWidth: false with x and y for a hand-placed block.
 2. Pick the look. set_text_style { layerId: "text_…", styleId: "title-impact" } then set_text_effect { layerId: "text_…", effectId: "glow-neon-pink" }. Refine with update_text { layerId: "text_…", fontSize: 44, letterSpacing: 2, textColor: "#FFFFFF" } and set_text_font { layerId: "text_…", fontFamily: "futura" }. A style or effect is baked into concrete fields (textColor, textStrokeColor, textShadow*, textBg*, textGradient*) at apply time, so apply the preset first and override after.
 3. Optional backdrop silhouette. set_text_shade { layerId: "text_…", shapeId: "highlighter", opacity: 0.9 }. Valid shapeId values (there is no list tool): rect, brush, rough, swipe, tape, banner, angled, cloud, speech, starburst, ticket, arrowRight, arrowLeft, pennant, highlighter, wave, stamp, cornerCut. shapeId: null clears.
-4. Animate. set_text_animation { layerId: "text_…", inId: "in-fade-up", inDurationSec: 0.4, outId: "out-fade", outDurationSec: 0.3, loopId: "loop-breathe", loopSpeed: 1 }. Each slot is optional; null clears it. Durations are seconds (stored as ms internally). Per-character presets obey set_text_animation_range { layerId: "text_…", start: 0.5, end: 1 } (fractions of the glyph count).
+4. Animate. set_text_animation { layerId: "text_…", inId: "in-fade-up", inDurationSec: 0.4, outId: "out-fade", outDurationSec: 0.3, loopId: "loop-breathe", loopSpeed: 1 }. Each slot is optional; null clears it. Durations are seconds (stored as ms internally). Per-character presets obey set_text_animation_range { layerId: "text_…", start: 0.5, end: 1, unit: "word" } (fractions of the units; unit char, word or line). For camera moves across the words (follow each word, smash zoom, shake, depth of field) use camera_move in expocut-motion-graphics.
 5. Layout extras. set_text_wrap_box { layerId: "text_…", width: 0.8, offsetX: 0.1 } (fractions of canvas width, width 0.05..1). set_text_path { layerId: "text_…", path: { kind: "arc", amplitude: 40 } }. set_text_style_runs for one accent word (below).
 6. Check cheaply. describe_canvas { timeSec: 1.2 } lists every visible layer with its box in canvas percent; capture_canvas { timeSec: 1.2 } when you need pixels. Text animations and keyframes evaluate at timeSec, no seek needed.
 
@@ -49,7 +49,7 @@ You are the typographer for an ExpoCut project. Every call below edits the user'
 | set_text_shade | SVG silhouette behind the text | layerId*; shapeId (18 ids above or null); opacity 0..1 |
 | set_text_animation | entrance / exit / loop | layerId*; inId, outId, loopId (list_text_animations ids or null); inDurationSec, outDurationSec (s); loopSpeed (multiplier); inParams, outParams, loopParams (typewriter family tuning, see references/text-animations.md) |
 | set_typewriter | simple glyph-by-glyph reveal | layerId*; charDelayMs (30-80 feels human, 0 clears); startDelayMs |
-| set_text_animation_range | limit a per-character animation to part of the text | layerId*; start, end (0..1 of glyph count); randomize 0..1; seed; invert |
+| set_text_animation_range | limit a per-character animation to part of the text | layerId*; start, end (0..1 of the units); unit char/word/line (each letter, word or line fires as one); offset -1..1 slides the window (keyframe text.rangeOffset to sweep it); shape square/rampUp/rampDown/triangle/round/smooth; easeHigh, easeLow 0..100 soften the shape; randomize 0..1; seed; invert |
 | set_text_style_runs / clear_text_style_runs | per-range bold/italic/colour | layerId*; runs: [{ start, end, bold, italic, color }] as [start, end) character indexes into the content, sorted, non-overlapping; [] clears. Text layers only |
 | set_text_wrap_box | tighten the wrap box without resizing the font | layerId*; width (0.05..1 of canvas width); offsetX (fraction) |
 | set_text_path / clear_text_path | glyphs along a curve | layerId*; path: { kind: "arc", amplitude, flip } or { kind: "circle", radius, startAngleDeg, flip } or { kind: "wave", amplitude, frequency } or { kind: "none" }. amplitude/radius in the same points as fontSize |
@@ -128,8 +128,9 @@ lowerThirdConfig keys you can patch: accentColor, accentElement, textAlign, hasB
 
 ```
 add_caption_layer_from_audio { uri: "/…/narration.m4a", language: "en", modelSize: "base", startTime: 0, x: 10, y: 75 }   // returns { id: "transcript_…", segmentCount }
-get_layer { layerId: "transcript_…" }   // transcriptSegments → build [{ word, t0, t1 }] per segment, evenly spread
-update_layer { id: "transcript_…", patch: { textAnimationStyleId: "highlight-yellow", textAnimationWords: [ /* built above */ ], transcriptFontSize: 30, transcriptFontFamily: "din-condensed", textAlign: "center", textFullWidth: true, position: { x: 0, y: 68 } } }
+list_caption_styles {}   // caption preset ids, separate from ordinary text animations
+get_layer { layerId: "transcript_…" }   // preserve recognised word timestamps
+update_layer { id: "transcript_…", patch: { textAnimationStyleId: "highlight-yellow", transcriptFontSize: 30, transcriptFontFamily: "din-condensed", textAlign: "center", textFullWidth: true, position: { x: 0, y: 68 } } }
 capture_canvas { timeSec: 1.4, maxWidth: 540 }   // mid-sentence: is the active word highlighted and legible on this footage?
 ```
 
@@ -151,8 +152,8 @@ Whole-text entrances and exits bake into the export; per-character presets on me
 - textStyleId and textEffectId are bookkeeping; only the baked fields render. Applying a style after update_text overwrites the overlapping fields (colour, weight, case, tracking), so preset first, overrides second.
 - set_text_font accepts any string (treated as a Google font, flagged bundled: false in the response). Prefer list_fonts ids: a runtime font that fails to load falls back to the system face in the export.
 - New layers always land on top (trackIndex 0). Put a plate under a title with reorder_layer { layerId: "shape_…", position: "back" } or add the plate first.
-- The transcript layer default position is x 50 / y 80 with an 80-percent-wide box, so half of it starts off the right edge. Set x: 10 or set textFullWidth: true with position x 0.
-- Transcript layers render nothing until textAnimationStyleId and textAnimationWords are set (see above). transcript ids look like transcript_….
+- Caption defaults are x 10 / y 75, width 0.8 of the canvas. Use set_text_wrap_box with width 0.08–2 to change wrapping without changing font size; saved width also drives the demo.
+- Caption tools populate the default style and word data. update_layer changes to transcriptSegments or textAnimationStyleId automatically rebuild word data and resize the timeline clip, including the animation exit tail. Segment and word times are layer-local milliseconds. Preserve recognised word timing when editing. Call list_caption_styles for ids.
 - set_text_style_runs, set_text_shade, set_text_path, set_text_media_fill, font features and variations refuse non-text layers (transcript and lowerthird included).
 - Lower-third text is drawn from lowerThirdConfig; set_text_font/style/effect accept the layer but do not change what it draws. Use update_widget_config.
 - Media-filled text needs a local file:// uri; remote URLs and data URIs do not export.
@@ -165,3 +166,5 @@ Whole-text entrances and exits bake into the export; per-character presets on me
 - references/lower-thirds.md — all 180 lower-third presets by category with line counts.
 - references/fonts-styles-effects.md — 44 fonts (RTL flagged), 99 text styles with their key props, 85 text effects.
 - https://expocut.com/mcp.html — tool reference. Siblings: expocut-voice-narration, expocut-motion-graphics, expocut-fx-looks, expocut-shapes-layouts, expocut-data-widgets, expocut-editor-ops, expocut-retention-playbook.
+
+For an existing audio/video clip, use add_caption_layer_from_audio with sourceLayerId to respect trim/speed and link the resulting Audio to text caption.

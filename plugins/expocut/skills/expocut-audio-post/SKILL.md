@@ -1,6 +1,6 @@
 ---
 name: expocut-audio-post
-description: "Mixes and post-produces audio in ExpoCut through its in-app MCP server - on-device stem separation (vocals, drums, bass, other), karaoke and vocal isolation, per-stem mixes, auto-ducking music under a vocal stem, beat times from the drum stem, audio-reactive zoom, flash and wobble, AI dialogue denoise, silence removal, loudness targets and gain maths, 37 per-layer audio effects, 25 audio in/out transitions, volume automation, fades, sync offsets, and royalty-free music from Freesound. Use when the user mentions stems, remove vocals, instrumental, karaoke, isolate the voice, duck the music, mix voice and music, beat sync, cut on the beat, pulse with the bass, clean up audio, denoise, hiss, hum, silence, LUFS, loudness, too quiet, too loud, compressor, EQ, reverb, fade the music, crossfade, lip-sync offset, or background music. Do not use for generating a voiceover or transcribing speech (expocut-voice-narration) or for caption styling (expocut-kinetic-captions)."
+description: "Mixes and post-produces audio in ExpoCut through its in-app MCP server - on-device stem separation (vocals, drums, bass, other), karaoke and vocal isolation, per-stem mixes, auto-ducking music under a vocal stem, beat times from the drum stem, audio-reactive zoom, flash and wobble, AI dialogue denoise, silence removal, loudness targets and gain maths, 37 per-layer audio effects, 25 audio in/out transitions, volume automation, fades, and sync offsets. Use when the user mentions stems, remove vocals, instrumental, karaoke, isolate the voice, duck the music, mix voice and music, beat sync, cut on the beat, pulse with the bass, clean up audio, denoise, hiss, hum, silence, LUFS, loudness, too quiet, too loud, compressor, EQ, reverb, fade the music, crossfade, lip-sync offset, or background music. Do not use for generating a voiceover or transcribing speech (expocut-voice-narration) or for caption styling (expocut-kinetic-captions)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
@@ -85,8 +85,6 @@ the one tool that writes a new file - and it keeps the original layer's media.
 | `set_layer_fade` | fades | `layerId`, `fadeInMs`, `fadeOutMs` (0 clears) |
 | `set_layer_audio_offset` | sync nudge | `layerId`, `offsetMs` (positive = later) |
 | `mute_video_audio` / `unlink_video_audio` / `relink_video_audio` | embedded audio | `layerId`, `muted` / `videoLayerId` / `audioLayerId` |
-| `stock_search_music` / `stock_trending_music` | Freesound | `query`, `category` all/music/sfx/ambient/vocals/nature/electronic/cinematic (default music), `sort`, `minDuration`/`maxDuration` seconds, `perPage` |
-| `add_stock_music_layer` | add a Freesound clip | `soundId` (or `url`), `startTime`, `duration` (seconds, default full clip), `volume`, `fadeInMs`, `fadeOutMs` |
 | `add_audio_layer` | any local file | `uri`, `duration` required (seconds), `startTime`, `mediaOffsetSec`, `volume` |
 | `list_loudness_targets` / `gain_to_loudness_target` / `build_loudness_plan` / `measure_loudness` | loudness | see recipe 5 |
 
@@ -95,8 +93,8 @@ the one tool that writes a new file - and it keeps the original layer's media.
 ### 1. Voice over music, ducked
 
 ```
-stock_search_music { query: "upbeat acoustic", category: "music", minDuration: 30, maxDuration: 120 }
-add_stock_music_layer { soundId: 123456, startTime: 0, duration: 45, volume: 0.8, fadeInMs: 500, fadeOutMs: 1500 }   // example id -> returns { id: "audio…" }
+add_audio_layer { uri: "file:///…/music.mp3", startTime: 0, duration: 45, volume: 0.8 }   // the user's own track -> returns { id: "audio…" }
+set_layer_fade { layerId: "audio1", fadeInMs: 500, fadeOutMs: 1500 }
 separate_audio { layerId: "audio0", tier: "fast", mutedStems: ["vocals", "drums", "bass", "other"] }   // the VOICE layer (example id): stems muted, they only feed detection
 auto_duck { musicLayerId: "audio1", vocalSourceLayerId: "audio0", duckDb: -15 }
 ```
@@ -184,10 +182,7 @@ go through `set_track_volume` or a `compressor` `makeupGain` / `normalize` effec
 - `separate_audio` adds four audio layers every time you call it; call it once per
   source. Studio on a long track can take minutes.
 - `swap_music` only mutes stems (bass + other, plus drums with `includeDrums`);
-  add the replacement with `add_stock_music_layer` yourself.
-- Freesound results are preview MP3s; the app build must carry Freesound
-  credentials (a 401 means it does not). Check each result's `license` before
-  commercial use.
+  add the replacement with `add_audio_layer` (the user's own file or URL) yourself.
 - `add_audio_layer` requires `duration` in seconds - the file length is not read.
 - `set_layer_audio_effects` rejects unknown `effectId`s and overwrites the whole
   chain. `set_layer_audio_transitions` rejects unknown ids but does not check

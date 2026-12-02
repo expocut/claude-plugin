@@ -7,11 +7,13 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_caption_layer_from_audio
 
-Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. The layer's duration is derived from the last segment's end time.
+Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. Pass sourceLayerId for an audio/video clip: trims and speed are respected, the caption is tagged Audio to text and linked to its source. Duration includes the animation exit tail.
 
 | param | type | notes |
 | --- | --- | --- |
-| uri\* | string |  |
+| uri | string | Required unless sourceLayerId is supplied. |
+| sourceLayerId | string | Audio/video layer to transcribe; uses its file, trim, speed and start time. |
+| styleId | string | From list_caption_styles; default Classic Karaoke. |
 | language | string |  |
 | modelSize | string | one of: `tiny`, `base` |
 | startTime | number |  |
@@ -69,6 +71,36 @@ Add a text layer. Defaults to fullWidth=true + textAlign="center" so the text au
 | textStrokeColor | string |  |
 | textStrokeWidth | number |  |
 | textAutoFit | object | Shrink-to-fit. Resolver picks the largest fontSize ≤ maxSize that fits the text within maxLines lines, never below minSize. |
+
+## camera_move
+
+Bake a kinetic-typography camera move into the project camera (all values become ordinary camera keyframes, so canvas and export match). move: zoom_to_point — zoom to toZoom about a point (anchor {x,y} canvas-%, or the centre of layerIds[0]) that stays still on screen, e.g. a smash zoom into a word; holdSec keeps it. shake — seeded procedural shake added on top: amount (pan, canvas-% 0..10), rotation (deg 0..15), frequency (Hz 0.5..25), octaves 1..4, decay 0..1 (1 = dies away), seed. follow — the camera moves onto each of layerIds as it appears (by start time): moveSec per move, leadSec early, fill (0.2..1 of the frame width; 0 = no zoom), level (turn with rotated words), minZoom / maxZoom. depth_of_field — blur each of layerIds by its distance (Layer.z) from the focus depth: focusFrom → focusTo racks focus over the window, aperture = blur px per depth unit (writes fx.blur keyframes). startSec / durationSec set the window (follow uses the layers’ own times); easing linear|easeIn|easeOut|easeInOut|spring|back. Targeted layers are set to follow the camera.
+
+| param | type | notes |
+| --- | --- | --- |
+| move\* | string | one of: `zoom_to_point`, `shake`, `follow`, `depth_of_field` |
+| startSec | number |  |
+| durationSec | number |  |
+| layerIds | array |  |
+| easing | string | one of: `linear`, `easeIn`, `easeOut`, `easeInOut`, `spring`, `back` |
+| anchor | object |  |
+| toZoom | number |  |
+| holdSec | number |  |
+| amount | number |  |
+| rotation | number |  |
+| frequency | number |  |
+| octaves | number |  |
+| decay | number |  |
+| seed | number |  |
+| moveSec | number |  |
+| leadSec | number |  |
+| fill | number |  |
+| level | boolean |  |
+| minZoom | number |  |
+| maxZoom | number |  |
+| focusFrom | number |  |
+| focusTo | number |  |
+| aperture | number |  |
 
 ## capture_canvas
 
@@ -149,6 +181,12 @@ Read the current widget config for a layer. Returns { field, config } where fiel
 | --- | --- | --- |
 | layerId\* | string |  |
 
+## list_caption_styles
+
+List the animated caption presets shared by the caption demo and canvas. Use these ids as styleId in add_caption_layer_from_audio or textAnimationStyleId in update_layer. Update transcriptSegments with layer-local milliseconds; update_layer automatically resizes the timeline clip.
+
+No parameters.
+
 ## list_fonts
 
 List the bundled text fonts (the Fonts tab): id, label, category, source (system / google / rtl) and isRTL. Filter by category (sans-serif, serif, display, handwriting, monospace, rounded, condensed, arabic, urdu, …) or source. Pass an id to set_text_font or add_text_layer({fontFamily}). Google Fonts beyond this set load at runtime.
@@ -225,7 +263,7 @@ Change a layer's z-order. "front" pulls it to trackIndex 0 (top); "back" pushes 
 
 ## set_layer_effect
 
-Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts. Pass effectId=null or "" to remove the effect: a background / filter effect when the layer has one, otherwise its layer animation (entrance / loop / text effect).
+Apply (or clear) a visual effect on an existing layer. Use list_effects to discover valid effectIds and which params each accepts; an id from fx_register_spec works too, for a declarative layer-fx or filter spec, with params speed, intensity (0-100), loop and the spec's INPUTS. Pass effectId=null or "" to remove the effect: a registered spec when the layer has one, then a background / filter effect, otherwise its layer animation (entrance / loop / text effect).
 
 | param | type | notes |
 | --- | --- | --- |
@@ -245,7 +283,7 @@ Set or change the entrance (in) / exit (out) transition on an EXISTING layer. Ea
 
 ## set_text_animation
 
-Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier.
+Set text-specific entrance / exit / loop animations on an existing text layer (distinct from generic transitionIn/Out). Use list_text_animations to discover ids. Each slot is optional; pass null to clear. Duration is in seconds; loopSpeed is a multiplier. inParams / outParams of a per-character preset also take a tunable easing that replaces the preset's: ease 'back' (overshoot 0..4), 'spring' (springStiffness 10..500, springDamping 1..60, springMass 0.2..5 — runs over the real duration) or 'elastic' (elasticPeriod 0.1..1); ease 'preset' or absent keeps the preset's own.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -262,7 +300,7 @@ Set text-specific entrance / exit / loop animations on an existing text layer (d
 
 ## set_text_animation_range
 
-Constrain which glyphs the layer's perCharacter text animation touches. start/end are 0..1 fractions of the glyph count. randomize=0..1 shuffles order with `seed`. invert flips the selection.
+Constrain which glyphs the layer's perCharacter text animation touches, and how. start/end are 0..1 fractions of the units; offset (−1..1) slides that window (keyframe text.rangeOffset to sweep it). unit char|word|line fires each letter, word or line as one. randomize=0..1 shuffles order with `seed`. invert flips the selection. shape square|rampUp|rampDown|triangle|round|smooth sets how much of the animation each selected unit gets across the window; easeHigh / easeLow (0..100) soften that shape.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -272,6 +310,11 @@ Constrain which glyphs the layer's perCharacter text animation touches. start/en
 | randomize | number |  |
 | seed | number |  |
 | invert | boolean |  |
+| unit | string | one of: `char`, `word`, `line` |
+| offset | number |  |
+| shape | string | one of: `square`, `rampUp`, `rampDown`, `triangle`, `round`, `smooth` |
+| easeHigh | number |  |
+| easeLow | number |  |
 
 ## set_text_effect
 
@@ -359,7 +402,7 @@ Replace a text layer's per-range style runs with the provided array. Each run co
 
 ## set_text_wrap_box
 
-Set the wrap-box width / horizontal offset of a text layer as a fraction of canvas width (0..1). Lets you tighten the wrap box without changing the font size.
+Set the wrap width of a text or transcript layer as a fraction of canvas width (0.08..2), matching the canvas arrows. Lets you tighten the wrap box without changing the font size.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -433,7 +476,7 @@ Jump directly to a specific checkpoint by id.
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). Caption segment/style edits also rebuild word data and resize the timeline clip including its animation tail. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android also supports out-of-plane tilt for transcript and lower-third. iOS captions export their in-plane rotation and scale; out-of-plane tilt for transcript and lower-third is not supported by the iOS encoder.
 
 | param | type | notes |
 | --- | --- | --- |
@@ -460,7 +503,7 @@ Edit the core properties of an EXISTING text layer (the Edit Text ▸ Text tab):
 
 ## update_widget_config
 
-Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source). Use get_widget_config to inspect the current shape before patching.
+Merge a partial config patch into a widget layer's *Config field. Routes by layer.type: clock → clockConfig, scoreboard → scoreboardConfig, poll → pollConfig, statbar → statBarConfig, quote → quoteConfig, banner → bannerConfig, newsalert → newsAlertConfig, follower → followerConfig, likeburst → likeBurstConfig, comment → commentConfig, qrcode → qrCodeConfig, weather → weatherConfig, caption → captionConfig, confetti → confettiConfig, firemeter → fireMeterConfig, ticker → tickerConfig, lowerthird → lowerThirdConfig, collage → collageConfig, shape → shapeConfig, roadmap → roadmapConfig (layout line|zigzag|vertical|scenes, reveal pop|slide|fade, dot circle|ring|diamond, theme midnight|paper|neon|keynote — a theme also sets its colours — colors, stepMs, fitToDuration, showProgress; milestones via roadmap_set_events), chart → chartConfig (kind line|area|pie|donut, title, valueFormat {prefix, suffix, decimals, compact}, showAxes, showGrid, showLegend, showValues, smooth, fitToDuration, durationMs, staggerMs, theme — a theme also sets its colours — colors; data via chart_set_data), flowchart → flowchartConfig (title, layout auto-lr|auto-tb|manual — manual places each box at positions {nodeId: {x, y}}, its centre as 0–1 of the chart area, a box without one staying where manualBase auto-lr|auto-tb puts it; the arrows route between the boxes —, order flow|list, stepMs, fitToDuration, theme midnight|paper|neon|keynote — a theme also sets its colours — colors; nodes and arrows via flowchart_set_graph), spectrum → spectrumConfig (sourceLayerId — an audio layer or a video with sound —, style bars|mirror|ring|wave|dots, bandCount 8–48, smoothing 0–1, gain 0.5–2, caps, glow, theme midnight|paper|neon|keynote — a theme also sets its colours — colors), codeblock → codeBlockConfig (title, showWindowBar, lineNumbers, reveal {mode type|line|none, fitToDuration, speedMs}, theme night|day|neon|terminal — a theme also sets its colours — colors {…, tokens {keyword, string, comment, number, type, function, property, punctuation, plain}}; the code, language and highlighted lines via codeblock_set_source), fxkit → fxKitConfig (kind, text — lists one item per line —, title, accent #RRGGBB, images — up to 8 picture URIs by slot for grid / fan, labels — a view count per fan phone, params — per-kind settings such as theme, speed, gap, angle, thickness, direction; preset — a one-tap look that replaces the style settings and accent (quote: corporate, executive, wedding, christmas, eid, diwali…; tweak with params in a later call); a new kind keeps the layer box, so move / resize it with update_layer). character → characterConfig (characterId, keyframes, frameKeys, voice, gaze, look, accessories, style, flip — the same fields add_widget_layer documents; nested objects merge, lists such as keyframes replace whole). Use get_widget_config to inspect the current shape before patching.
 
 | param | type | notes |
 | --- | --- | --- |

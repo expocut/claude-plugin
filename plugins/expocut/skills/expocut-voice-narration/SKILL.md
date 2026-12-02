@@ -5,7 +5,7 @@ license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
   author: ExpoCut (expotechin.com)
-  version: "3.0.0"
+  version: "3.0.1"
   homepage: https://expocut.com/skill.html
 ---
 # Voiceover and transcription
@@ -42,7 +42,7 @@ user should not hear a first draft.
 4. Getting a `uri`. The transcription tools take a file uri, never a layer id.
    Sources: `get_layer { layerId }` returns the full layer and its `content` field
    is the media path (video files work too - the audio is decoded to 16 kHz mono
-   first); `tts_add_audio_layer`, `add_stock_music_layer` and
+   first); `tts_add_audio_layer` and
    `separate_audio` (per stem) return `uri` directly. For a video whose speech sits
    under music, `separate_audio` first and transcribe the vocal stem's uri.
 5. Both engines run on the phone and block the call for many seconds; keep the
@@ -89,7 +89,7 @@ user should not hear a first draft.
 | `tts_validate_script` | parse without synthesis | `text`, `defaultVoice` (defaults to am_michael) |
 | `tts_add_audio_layer` | generate and place | `text` (with markers), `voiceId` (defaults to af_bella), `speed` 0.5..2, `pitch` semitones (fallback engine only), `sampleRate` 16000/22050/44100, `startTime` seconds, `duration` seconds (override), `volume` 0..1, `fadeInMs`, `fadeOutMs` |
 | `transcribe_audio` | segments from a file | `uri`, `language` (e.g. "en", "ur"; omit = auto), `modelSize` tiny/base; returns `segments[] { text, startMs, endMs }` |
-| `add_caption_layer_from_audio` | transcript layer from a file | `uri`, `language`, `modelSize`, `startTime` seconds (anchor for the segments), `x`, `y` top-left percent (default 50/80), `scale` |
+| `add_caption_layer_from_audio` | transcript layer from a file | `uri`, `language`, `modelSize`, `startTime` seconds (anchor for the segments), `x`, `y` top-left percent (default 10/75), `scale` |
 | `get_layer` | read `content` (uri), `transcriptSegments` | `layerId` |
 | `update_layer` | fix a mis-heard word | `id`, `patch: { transcriptSegments }` |
 | `set_layer_volume_keyframes` | duck music by hand | `layerId`, `keyframes[] { timeMs, volume }` |
@@ -131,11 +131,7 @@ transcribe_audio { uri: "/path/to/clip.mp4", language: "en", modelSize: "base" }
 add_caption_layer_from_audio { uri: "/path/to/clip.mp4", language: "en", modelSize: "base", startTime: 0, y: 78 }
 ```
 
-Segment times are relative to the file; `startTime` must equal the video layer's
-`startTime` (seconds) so the captions line up, and a trimmed in-point
-(`mediaOffset`) shifts them - transcribe the vocal stem or a trimmed export when
-the offset is large. The layer type is `transcript`; its duration ends at the
-last segment. Style it in expocut-kinetic-captions.
+For an existing timeline clip, pass sourceLayerId instead of uri. Its trim, speed and timeline start are applied automatically, and the resulting Audio to text layer retains its source link. File-only callers set startTime in seconds; caption segment times are layer-local milliseconds. Duration includes the exit animation tail. Use list_caption_styles and update_layer for styling; caption edits automatically resize the timeline clip.
 
 ### 3. Fix a mis-heard word
 
@@ -187,3 +183,9 @@ set_layer_audio_offset { layerId: "audio2", offsetMs: -120 }   // nudge earlier 
 - https://expocut.com/mcp.html - full tool reference.
 - Siblings: expocut-kinetic-captions (styling), expocut-audio-post (ducking
   detail, loudness, stems), expocut-editor-ops (undo, playback, export).
+
+## Saved cloned voices and My audio
+
+Use list_saved_voices for voices the user has already saved with permission. clone_voice generates unlimited clips (up to 400 characters per request) and saves them in My audio. Default behavior also inserts an audio layer; pass addToTimeline:false to save only. The existing model-download, agreement and Allow use on MCP gates apply.
+
+list_created_audio supports query (script or voice name), offset and limit; default four results, max 100. Use add_created_audio_to_timeline with audioId and startTime (seconds) to reuse a result without generating it again. Inspect savedToLibrary/libraryWarning and addedToTimeline in clone_voice results; a changed project is never given the old project's audio.

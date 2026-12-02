@@ -54,8 +54,7 @@ Execution:
 ```
 trim_layer { layerId: "video_…", mediaOffsetSec: 3.2, startTimeSec: 0 }          // skip the wind-up, open mid-action
 add_text_layer { text: "3 edits that double watch time", fontSize: 64, fontWeight: "800", textColor: "#FFFFFF", fontFamily: "din-condensed", textAlign: "center", y: 18, startTime: 0, duration: 2.5, transitionIn: "slideUp", transitionInDuration: 0.25, textStrokeColor: "#000000", textStrokeWidth: 3, textAutoFit: { maxSize: 64, minSize: 40, maxLines: 2 } }
-stock_search_music { query: "whoosh", category: "sfx", maxDuration: 2 }
-add_stock_music_layer { soundId: 123456, startTime: 0, duration: 1, volume: 0.9 }  // example id
+add_audio_layer { uri: "file:///…/whoosh.wav", startTime: 0, duration: 1, volume: 0.9 }  // the user's own SFX file
 set_layer_transition { layerId: "video_…", in: { id: "whippan", durationSec: 0.3 } }
 ```
 
@@ -146,7 +145,7 @@ Both filmstrip calls need the editor on screen and cost one image per frame; use
 | keyframe_add | snap punch-in | layerId*, property "transform.scale", timeMs (ms, timeline), value, interp { type: "hold" } |
 | keyframe_clear | remove a punch-in track | layerId*, property |
 | auto_remove_silence | sentence-boundary cuts on a talking head | layerId*, thresholdDb, minSilenceMs, paddingMs |
-| stock_search_music / add_stock_music_layer | whoosh or riser at t=0 | query, category "sfx", maxDuration; soundId, startTime, duration, volume |
+| add_audio_layer | whoosh or riser at t=0, from the user's own file | uri, startTime, duration, volume |
 | describe_canvas / capture_canvas | safe-zone numbers / grid picture | timeSec; grid: true |
 | preview_filmstrip | hook and cadence review | fromSec, toSec, frames 1..12 |
 | render_still | cover frame file | timeSec, format png/jpg |

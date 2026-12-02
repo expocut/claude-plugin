@@ -7,11 +7,13 @@ Time arguments named startTime / duration / *Sec are seconds; keyframe timeMs is
 
 ## add_caption_layer_from_audio
 
-Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. The layer's duration is derived from the last segment's end time.
+Transcribe an audio file and create a transcript layer with the segments (and real per-word timings, when available) populated. Same model requirements as transcribe_audio. Position via x/y (top-left percent; default 10/75, where the editor's Captions sheet puts them). The layer gets the editor's default karaoke style. Pass sourceLayerId for an audio/video clip: trims and speed are respected, the caption is tagged Audio to text and linked to its source. Duration includes the animation exit tail.
 
 | param | type | notes |
 | --- | --- | --- |
-| uri\* | string |  |
+| uri | string | Required unless sourceLayerId is supplied. |
+| sourceLayerId | string | Audio/video layer to transcribe; uses its file, trim, speed and start time. |
+| styleId | string | From list_caption_styles; default Classic Karaoke. |
 | language | string |  |
 | modelSize | string | one of: `tiny`, `base` |
 | startTime | number |  |
@@ -19,19 +21,14 @@ Transcribe an audio file and create a transcript layer with the segments (and re
 | y | number |  |
 | scale | number |  |
 
-## add_stock_music_layer
+## add_created_audio_to_timeline
 
-Download a Freesound clip and add it as an audio layer in the active project. Pass either soundId (recommended — picks the best preview MP3) or a direct preview url. Layer duration defaults to the full clip length reported by Freesound. Uses preview-hq-mp3 (no OAuth required); original-quality download needs OAuth2 which the app does not configure. The audio lands on a new row at the bottom of the timeline, below every picture layer.
+Add an existing My audio clip to the current timeline without generating again. audioId comes from list_created_audio; startTime is seconds, default 0.
 
 | param | type | notes |
 | --- | --- | --- |
-| soundId | number |  |
-| url | string |  |
+| audioId\* | string |  |
 | startTime | number |  |
-| duration | number |  |
-| volume | number | 0..1 layer volume |
-| fadeInMs | number |  |
-| fadeOutMs | number |  |
 
 ## auto_duck
 
@@ -42,6 +39,18 @@ Duck the music layer when the vocal stem is active. Detects vocal-active regions
 | musicLayerId\* | string |  |
 | vocalSourceLayerId\* | string | Source whose vocal stem drives ducking. |
 | duckDb | number | Duck depth in dB (negative). Default -12. |
+
+## clone_voice
+
+Speak `text` in one of the user's saved voices (list_saved_voices) with the on-device voice model and add it as an audio layer at startTime seconds (default 0). Up to 400 characters; expression tags in square brackets are spoken as sounds: [laugh] [chuckle] [sigh] [gasp] [whispering] [clear throat]. Runs on the phone, no network; roughly 10–30 s for a short sentence on a recent phone. Blocks by default; background:true returns a jobId to poll with local_ai_job_status. Needs "Allow use on MCP", the accepted agreement and the voice model downloaded (local_ai_status → voice). Saves each result in My audio for reuse. Unlimited clips; addToTimeline:false saves without inserting.
+
+| param | type | notes |
+| --- | --- | --- |
+| voiceId\* | string | From list_saved_voices |
+| text\* | string | What the voice says (≤ 400 chars) |
+| startTime | number | Seconds on the timeline; default 0 |
+| addToTimeline | boolean | Default true. False saves to My audio only. |
+| background | boolean | Return a jobId instead of waiting; default false |
 
 ## gain_to_loudness_target
 
@@ -67,9 +76,31 @@ Return the full Layer object (every field) for a given id. Use this to diff stat
 | --- | --- | --- |
 | layerId\* | string |  |
 
+## list_caption_styles
+
+List the animated caption presets shared by the caption demo and canvas. Use these ids as styleId in add_caption_layer_from_audio or textAnimationStyleId in update_layer. Update transcriptSegments with layer-local milliseconds; update_layer automatically resizes the timeline clip.
+
+No parameters.
+
+## list_created_audio
+
+Search My audio by script or voice name. Newest first; default 4 items, paginated with offset/limit (max 100). Returns total matches, nextOffset, and clip ids for add_created_audio_to_timeline.
+
+| param | type | notes |
+| --- | --- | --- |
+| query | string |  |
+| offset | integer |  |
+| limit | integer |  |
+
 ## list_layers
 
 List all layers in the active project. Returns a compact summary per layer.
+
+No parameters.
+
+## list_saved_voices
+
+The voices the user saved for Clone Voice ("My voices"): [{ voiceId, name, sampleSeconds, createdAt }]. Each was recorded or chosen by the user in the app, who confirmed it is their voice or they have the speaker's permission. An agent cannot add voices — ask the user to save one in Clone Voice. Requires "Allow use on MCP".
 
 No parameters.
 
@@ -199,7 +230,7 @@ Parse a TTS script WITHOUT synthesising. Returns the segment list — each segme
 
 ## update_layer
 
-Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android adds transcript and lower-third; on iOS those two carry no layer rotation in the encoder at all, so they stay flat there.
+Merge a partial patch into the layer with the given id. Use this for tweaks like changing position, opacity, scale, fontSize, transitionIn etc. without rebuilding the layer. UNITS: startTime and duration in the patch are SECONDS (same as add_*_layer), even though get_layer and template JSON report them in milliseconds — a millisecond-looking value is rejected. A fontFamily in the patch is resolved like set_text_font (Google faces are downloaded first). Caption segment/style edits also rebuild word data and resize the timeline clip including its animation tail. rotationX / rotationY tilt the layer out of plane in degrees (0 = flat, clamped to ±75) — that is the card-in-3D-space move; plain `rotation` remains the in-plane spin. Supported on every visual layer type that can rotate at all — image, video, base video, text, shape, shape-widget, collage and Lottie — on canvas and at export. Android also supports out-of-plane tilt for transcript and lower-third. iOS captions export their in-plane rotation and scale; out-of-plane tilt for transcript and lower-third is not supported by the iOS encoder.
 
 | param | type | notes |
 | --- | --- | --- |
