@@ -32,7 +32,7 @@ if (manifest.version !== plugin.version) {
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(join(stage, 'bridge'), { recursive: true });
 cpSync(join(here, 'manifest.json'), join(stage, 'manifest.json'));
-cpSync(join(root, 'plugins/expocut/bridge/expocut-mcp-bridge.mjs'), join(stage, 'bridge/expocut-mcp-bridge.mjs'));
+cpSync(join(root, 'desktop-extension/bridge/expocut-mcp-bridge.mjs'), join(stage, 'bridge/expocut-mcp-bridge.mjs'));
 cpSync(join(root, 'LICENSE'), join(stage, 'LICENSE'));
 cpSync(join(here, 'README.md'), join(stage, 'README.md'));
 cpSync(join(here, 'icon.png'), join(stage, 'icon.png'));

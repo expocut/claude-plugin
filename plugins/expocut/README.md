@@ -13,8 +13,8 @@ claude plugin marketplace add expocut/claude-plugin
 claude plugin install expocut
 ```
 
-Requirements: Claude Code 2.x and Node.js 18 or newer on this computer
-(`node --version`). ExpoCut and this computer must be on the same Wi-Fi.
+Requirements: Claude Code 2.x. ExpoCut and this computer must be on the same
+Wi-Fi. Nothing else is installed or run on this computer.
 
 ## Pair with your phone
 
@@ -30,9 +30,12 @@ Requirements: Claude Code 2.x and Node.js 18 or newer on this computer
 `/expocut:connect` walks you through the same steps. Then try "list my ExpoCut
 projects" or "make a 15-second 9:16 reel from my last project".
 
-**Upgrading from 0.1.x:** pairing moved from `/expocut:connect <url> <token>`
-into the plugin's settings, so enter the values once more as above. The old
-`~/.expocut/claude-mcp.json` is no longer read; you can delete it.
+**Upgrading from 0.2.x:** the plugin no longer runs a Node bridge; Claude Code
+connects to the phone directly. Your Server URL and Bearer Token carry over.
+The phone is no longer re-found automatically when its Wi-Fi address changes:
+paste the new Server URL from ExpoCut into **Configure options** instead.
+`~/.expocut/` (from 0.1.x) and the old tool-list cache are no longer used; you
+can delete them.
 
 ## Commands
 
@@ -44,52 +47,26 @@ into the plugin's settings, so enter the values once more as above. The old
 
 ## How it works
 
-`.mcp.json` launches `bridge/expocut-mcp-bridge.mjs`, a zero-dependency Node
-script that speaks MCP over stdio to Claude Code and forwards each call as
-Streamable HTTP to the phone with the bearer token. Claude Code hands the
-bridge the Server URL and token from the plugin's settings as environment
-variables; the bridge never reads or writes a credential file. Compared with a plain
-`claude mcp add --transport http …` entry it adds:
+`.mcp.json` registers ExpoCut as a Streamable HTTP MCP server. Claude Code
+connects straight to the **Server URL** and sends the **Bearer Token** in the
+`Authorization` header. Both come from the plugin's settings; the token is
+kept in the system credential store and only ever sent to that URL. No local
+program runs, and no credential is read from or written to a file.
 
-- **No failed server at startup.** The bridge always starts. Before pairing it
-  exposes one tool, `expocut_connection`, which explains the setup steps.
-- **Survives address changes.** Phones get new DHCP leases. When the
-  configured address stops answering, the bridge looks for ExpoCut on the same
-  /24 subnet (port 7333 by default) and uses the new address for the rest of
-  the session; `/expocut:status` tells you to update the Server URL. It fingerprints
-  hosts with an unauthenticated request first and only sends the token to a
-  host that answers with ExpoCut's own `401` realm.
-- **Graceful when the phone is asleep.** The last known tool list stays
-  available and calls return a clear "ExpoCut is not answering" message with a
-  checklist, instead of a protocol error.
-### Configuration
-
-| Where | Meaning |
+| Plugin option | Meaning |
 | --- | --- |
-| **Server URL** (plugin option) | the address ExpoCut shows; passed as `EXPOCUT_MCP_URL` |
-| **Bearer Token** (plugin option, sensitive) | kept in the system credential store; passed as `EXPOCUT_MCP_TOKEN` |
-| **Find the phone automatically** (plugin option) | off = never scan the subnet; passed as `EXPOCUT_AUTO_DISCOVER` |
-| `claude-mcp-tools.json` in the plugin's data folder | cache of the last tool list (schemas only), used while the phone is unreachable |
-| `EXPOCUT_CONFIG_DIR` | keep that cache somewhere else |
-| `EXPOCUT_BRIDGE_DEBUG=1` | verbose logging on stderr |
-
-### Without Node.js
-
-If you cannot install Node, register the phone directly and skip the bridge
-(no auto-rediscovery; re-run when the address changes):
-
-```bash
-claude mcp add --transport http expocut http://<phone-ip>:7333/mcp \
-  --header "Authorization: Bearer <token>"
-```
+| **Server URL** | the address ExpoCut shows, e.g. `http://192.168.1.20:7333/mcp` |
+| **Bearer Token** (sensitive) | the token ExpoCut shows; tap **Rotate** in the app to revoke it |
 
 ## Troubleshooting
 
-- **"ExpoCut is not answering"**: the phone is asleep, ExpoCut is in the
-  background, or you are on different networks. Guest Wi-Fi and "AP isolation"
-  block phone-to-computer traffic. Run `/expocut:status` after fixing.
-- **"rejected the token"**: the token was rotated in ExpoCut. Copy the new one
-  into **Configure options** and run `/reload-plugins`.
+- **expocut shows as failed in `/mcp`**: the phone is asleep, ExpoCut is in
+  the background, you are on different networks, or the phone got a new
+  address. Guest Wi-Fi and "AP isolation" block phone-to-computer traffic.
+  Compare the Server URL in ExpoCut with **Configure options**, then
+  `/reload-plugins` and `/expocut:status`.
+- **expocut needs authentication in `/mcp`**: the token was rotated in
+  ExpoCut. Copy the new one into **Configure options** and run `/reload-plugins`.
 - **iPhone shows the server as running but nothing connects**: Local Network
   permission was denied. Enable ExpoCut under Settings → Privacy & Security →
   Local Network.
@@ -99,10 +76,8 @@ claude mcp add --transport http expocut http://<phone-ip>:7333/mcp \
 ## Development
 
 ```bash
-npm test --prefix ../..            # unit + end-to-end tests against a fake phone (tests/ at the repo root)
 claude --plugin-dir .              # try the plugin from this folder
 claude plugin validate .           # manifest check
-EXPOCUT_MCP_URL=<url> EXPOCUT_MCP_TOKEN=<token> node bridge/expocut-mcp-bridge.mjs status
 ```
 
 The `expocut-*` skills are copies of https://expocut.com/skills/, refreshed

@@ -20,9 +20,9 @@ What you get:
   hooks, motion graphics, compositing, colour, FX looks, audio post, kinetic
   captions, data widgets, templates and brand kits. Each ships the exact tool
   signatures, generated from the app's code.
-- **A pairing that survives real life.** Phones change IP addresses and fall
-  asleep. The bridge re-finds the phone on your subnet, keeps the tool list while
-  it is off, and explains what to do instead of showing a failed server.
+- **Nothing to install on the computer.** Claude Code talks to the phone
+  directly over your Wi-Fi with the token you paste into the plugin's
+  settings, kept in your system credential store.
 
 ## Install
 
@@ -39,8 +39,7 @@ copy the **Server URL** and **Bearer Token**. In Claude Code run `/plugin`, open
 **Installed → expocut → Configure options**, paste both, and run
 `/reload-plugins`. `/expocut:connect` walks you through it.
 
-Needs Node.js 18+ on the computer, and the phone on the same Wi-Fi. Full guide,
-how the bridge works and troubleshooting: [plugins/expocut/README.md](plugins/expocut/README.md).
+Needs the phone on the same Wi-Fi. Full guide and troubleshooting: [plugins/expocut/README.md](plugins/expocut/README.md).
 
 ## Try these
 
@@ -52,7 +51,9 @@ how the bridge works and troubleshooting: [plugins/expocut/README.md](plugins/ex
 
 ## Claude Desktop app
 
-The same bridge ships as a Desktop extension. Build it with `npm run build:desktop`
+For Claude Desktop, a small Node bridge ships as a Desktop extension; it also
+re-finds the phone when its address changes and keeps the tool list while it
+sleeps. Build it with `npm run build:desktop`
 and install `desktop-extension/dist/expocut-<version>.mcpb` from Settings →
 Extensions, or download the bundle from the releases page. Paste the Server URL
 and Bearer Token into the extension settings. Details:
@@ -62,14 +63,14 @@ Layout:
 
 ```
 .claude-plugin/marketplace.json   the marketplace (lists ./plugins/expocut)
-plugins/expocut/                  the plugin: .mcp.json, bridge/, commands/, skills/
-desktop-extension/                manifest + build script for the Claude Desktop extension
+plugins/expocut/                  the plugin: .mcp.json, commands/, skills/
+desktop-extension/                bridge/, manifest + build script for the Claude Desktop extension
 ```
 
 Develop and test:
 
 ```bash
-npm test                                  # bridge tests against a fake phone
+npm test                                  # Desktop bridge tests against a fake phone
 claude --plugin-dir ./plugins/expocut     # load the plugin from disk
 claude plugin validate .                  # validate marketplace + plugin manifests
 ```

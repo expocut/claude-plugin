@@ -1,7 +1,7 @@
 {
   "name": "expocut",
   "displayName": "ExpoCut",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Connect Claude Code to the ExpoCut video editor on your phone over local Wi-Fi: 340+ MCP tools to build, review and export videos, plus ExpoCut's editing skills.",
   "author": {
     "name": "ExpoCut",
@@ -28,19 +28,13 @@
     "server_url": {
       "type": "string",
       "title": "Server URL",
-      "description": "Shown in ExpoCut → Settings → AI Agent (MCP Server), for example http://192.168.1.20:7333/mcp. The phone and this computer must be on the same Wi-Fi."
+      "description": "Shown in ExpoCut → Settings → AI Agent (MCP Server), for example http://192.168.1.20:7333/mcp. The phone and this computer must be on the same Wi-Fi. Update it here if the phone's address changes."
     },
     "token": {
       "type": "string",
       "title": "Bearer Token",
-      "description": "Shown next to the Server URL in ExpoCut. Stored in your system credential store. Tap Rotate in the app to revoke it.",
+      "description": "Shown next to the Server URL in ExpoCut. Stored in your system credential store and sent only to the Server URL above. Tap Rotate in the app to revoke it.",
       "sensitive": true
-    },
-    "auto_discover": {
-      "type": "boolean",
-      "title": "Find the phone automatically when its address changes",
-      "description": "When the Server URL stops answering, scan this computer's local subnet for ExpoCut. The token is only sent to a host that identifies itself as ExpoCut.",
-      "default": true
     }
   }
 }

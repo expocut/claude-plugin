@@ -1,18 +1,18 @@
 ---
 name: expocut-mcp
-description: "How to drive the ExpoCut mobile video editor through its MCP tools from Claude Code — the connection model (the app on the user's phone over local Wi-Fi, reached through the ExpoCut plugin bridge), what to do when a tool says ExpoCut is unreachable or not connected, and the conventions every tool follows (seconds, percent positions, open_project first, catalogs before setters, undoable edits). Use whenever the expocut MCP tools are involved, when a tool result mentions ExpoCut being unreachable or not connected, or when the user mentions ExpoCut, /expocut:connect, or editing a video on their phone from Claude Code."
+description: "How to drive the ExpoCut mobile video editor through its MCP tools from Claude Code — the connection model (the app on the user's phone over local Wi-Fi, reached directly over HTTP), what to do when ExpoCut tools fail to connect or are missing, and the conventions every tool follows (seconds, percent positions, open_project first, catalogs before setters, undoable edits). Use whenever the expocut MCP tools are involved, when ExpoCut tools fail to connect, or when the user mentions ExpoCut, /expocut:connect, or editing a video on their phone from Claude Code."
 license: MIT
 metadata:
   author: ExpoCut (expocut.com)
-  version: "3.1.0"
+  version: "4.0.0"
   homepage: https://expocut.com/mcp.html
 ---
 # Driving ExpoCut over MCP
 
 ExpoCut is a multi-track video editor for iOS and Android. It embeds an MCP
 server that only listens on the phone's private network address. The
-`expocut` MCP server in Claude Code is a small bridge on this computer that
-forwards every tool call to the app; nothing goes through the internet.
+`expocut` MCP server in Claude Code connects straight to that address over
+HTTP with the user's Bearer Token; nothing goes through the internet.
 
 ## Connection model
 
@@ -21,11 +21,10 @@ forwards every tool call to the app; nothing goes through the internet.
 - The user pairs once in the plugin's settings: `/plugin` → **Installed** →
   **expocut** → **Configure options**, with the Server URL and Bearer Token
   from **ExpoCut → Settings → AI Agent (MCP Server)**, then `/reload-plugins`.
-  The token lives in the system credential store. The bridge re-finds the
-  phone on the subnet when its address changes.
-- `expocut_connection` is always available. Call it when any other ExpoCut
-  tool returns an error mentioning "unreachable" or "not connected", then
-  relay its checklist to the user instead of retrying blindly.
+  The token lives in the system credential store.
+- `ping` is the cheapest check that ExpoCut answers. If ExpoCut tools fail
+  with a connection or authentication error, or are missing entirely, stop
+  and give the checklist below instead of retrying blindly.
 - Never ask the user to paste the token into chat, and never write tokens
   into project files; it belongs in **Configure options** only.
 
@@ -37,9 +36,11 @@ Tell the user, in order:
 2. On iPhone/iPad, allow **Local Network** access when prompted (or in
    Settings → Privacy & Security → Local Network → ExpoCut).
 3. Keep the phone on the same Wi-Fi and unlocked with ExpoCut open.
-4. Put the Server URL and Bearer Token shown in the app into `/plugin` →
-   **Installed** → **expocut** → **Configure options**, run `/reload-plugins`,
-   then `/expocut:status` to re-check. `/expocut:connect` walks through this.
+4. Check that the Server URL in `/plugin` → **Installed** → **expocut** →
+   **Configure options** matches the one ExpoCut shows now (phones can get a
+   new address), and that the token is current (it changes when **Rotate** is
+   tapped). Then run `/reload-plugins` and `/expocut:status` to re-check.
+   `/expocut:connect` walks through pairing.
 
 ## Conventions every tool follows
 
