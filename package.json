@@ -1,6 +1,6 @@
 {
   "name": "@expocut/claude-plugin",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,7 +8,8 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build:desktop": "node desktop-extension/build.mjs",
-    "validate": "claude plugin validate . && claude plugin validate plugins/expocut"
+    "validate": "claude plugin validate . && claude plugin validate plugins/expocut",
+    "prepare:directory": "node scripts/prepare-directory.mjs"
   },
   "engines": {
     "node": ">=18"

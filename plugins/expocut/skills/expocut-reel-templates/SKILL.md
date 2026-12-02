@@ -22,8 +22,8 @@ Everything here is the distilled result of building real templates. Follow the r
   starting document from a project built in the editor call
   `save_project_as_template { id: "my-reel-v1", name: "My reel", mode: "snapshot" }` — the JSON is
   returned, not stored, so keep it.
-- Applying the bundled template, brand profiles, `set_template_theme` palettes, Community
-  `submit_template` / `delete_my_submission` → **expocut-templates-brand**.
+- Applying the bundled template, brand profiles, `set_template_theme` palettes →
+  **expocut-templates-brand**.
 - Lottie / FCPXML / `.mogrt` / `.cube` / `.cdl` files from other tools → **expocut-template-import**
   (it produces this same document shape, which you then fix with the rules below).
 - Keyframes on a live project (`keyframe_add`, motion paths) → **expocut-motion-graphics**;
@@ -199,7 +199,7 @@ This is the #1 way a template fails on someone else's device:
 - [ ] `previewVideoUri` + `thumbnail` present.
 - [ ] `tracks[]` is **non-empty** and every layer has a **unique `trackIndex`**.
 - [ ] No `colorAdjust` / `videoEffects` / `keyframes` / `scale≠1` on a **media-fill shape** (§12).
-- [ ] Ran `node reference/validate-reel.mjs my-reel.json` — zero ERRORs.
+- [ ] Checked every layer against `reference/layer-capability-matrix.json` and §12 — no `breaks` combos.
 - [ ] Rendered the MP4 and eyeballed **every scene** — logos present, gradients filled, nothing clipped, text on-plate and centered.
 
 ---
@@ -208,8 +208,7 @@ This is the #1 way a template fails on someone else's device:
 
 Each was found by exporting an MP4 and finding the layer wrong while the editor
 canvas looked perfect. Full detail + copy-paste blocks in `reference/recipes.md`;
-machine-readable in `reference/layer-capability-matrix.json`; enforced offline by
-`reference/validate-reel.mjs`.
+machine-readable in `reference/layer-capability-matrix.json`.
 
 1. **Positioned photos must be media-fill SHAPES sized by `canvasRelativeWidth/Height`.**
    A positioned `image` layer sized with `scale` + `fitMode:"contain"` matches on
@@ -262,9 +261,6 @@ made in the editor afterwards (`update_layer` patches take **seconds**) can be c
 |---|---|
 | `reference/recipes.md` | **Start here.** Export-verified copy-paste blocks: grid photo card, full-screen Ken-Burns photo, beat-synced video segment, light-leak overlay, typewriter text, SVG background, the z-stack helper, units cheat-sheet, and the sim test loop. |
 | `reference/layer-capability-matrix.json` | Which fields are safe on which layer type (`ok` / `canvasOnly` / `breaks`), plus units, validator rules, tool quirks and Wizard behaviour. Machine-readable. |
-| `reference/validate-reel.mjs` | Offline linter — `node validate-reel.mjs my-reel.json`. Catches unit mix-ups, duplicate/empty tracks, orphan slotRefs, `file://` paths, gradient-id collisions, illegal field/type combos and text hidden behind full-canvas media, in <1s instead of a 60s export round-trip. |
-
-If `reference/validate-reel.mjs` is missing (the Claude Code plugin ships text files only), the same linter is published at https://expocut.com/skills/expocut-reel-templates/reference/validate-reel.mjs. Ask the user before downloading it; otherwise check the §11 list and the matrix by hand.
 | `reference/schema.md` | Compact field reference. |
 | `reference/starter-4x5.json` | Minimal valid skeleton to copy. |
 | `reference/examples/` | Two complete worked templates + their generator. |

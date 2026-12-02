@@ -97,7 +97,7 @@ importer reads the capsule fully and decodes what it can of the `.aep`.
 
 - JSON text: validated and returned as-is (`schemaVersion` 1.0 / 1.1; 1.0 documents read as
   `mode: "template"`).
-- Zip bundle (`template.json` + `assets/…`, produced by `submit_template`): media is rewritten to
+- Zip bundle (`template.json` + `assets/…`, exported by the app): media is rewritten to
   `bundle://assets/<hash>.<ext>`; the MCP wrapper does not hand back the extracted bytes, so use
   the app's Templates → Import for bundles.
 

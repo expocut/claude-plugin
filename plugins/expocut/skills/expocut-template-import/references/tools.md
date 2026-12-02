@@ -633,22 +633,6 @@ Enable a character-by-character typewriter reveal on a text layer. charDelayMs s
 | charDelayMs | number |  |
 | startDelayMs | number |  |
 
-## submit_template
-
-Snapshot the currently-open project, bundle its local file:// assets into an .ectpl zip, and submit it to the ExpoCut Community. Uses snapshot mode so every layer property is preserved verbatim. The app UI requires Elite; submissions are validated and published immediately. Private media is stripped by default; set stripPrivateMedia=false only when the author explicitly intends to share source media. Returns the shared template, optional preview links, retention/expiry, and an owner record so only this device can delete the submission.
-
-| param | type | notes |
-| --- | --- | --- |
-| id\* | string |  |
-| name\* | string |  |
-| description | string |  |
-| category | string |  |
-| metadata | object | Optional author + submission metadata forwarded to the backend as a JSON form field. |
-| retention | string | one of: `once`, `1d`, `7d`, `21d`, `30d` — How long the Community keeps the submission. "once" deletes on first download; otherwise it auto-deletes after the interval. The service caps retention at 60 days. |
-| thumbnailUri | string | Optional local file:// URI to a thumbnail image (jpg/png/webp, ≤512 KB) for the Community preview. |
-| previewVideoUri | string | Optional local file:// URI for a rendered demo MP4 to show with the Community template. |
-| stripPrivateMedia | boolean | Defaults true: remove video/image/audio source URIs before sharing while preserving masks, effects, keyframes and layout. Set false only for media explicitly intended to be public. |
-
 ## suggest_fixes
 
 Turn the last compare_to_reference result into update_layer patches for the elements that failed a check and carry a layerId: position (canvas %) recentred on the reference, fontSize (text) or scale / scaleX / scaleY by the measured size ratio, and textColor set to the reference colour. One step toward the reference — apply, then compare again.

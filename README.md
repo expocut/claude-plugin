@@ -34,14 +34,9 @@ claude plugin install expocut
 `claude plugin install expocut@expocut-plugins`.)
 
 Then in ExpoCut open **Settings → AI Agent (MCP Server)**, switch it on, and
-copy the **Server URL** and **Bearer Token**. Add ExpoCut to Claude Code once:
-
-```bash
-claude mcp add --transport http expocut YOUR_SERVER_URL --header "Authorization: Bearer YOUR_TOKEN" --scope user
-```
-
-Restart Claude Code and run `/expocut:status`. `/expocut:connect` walks you
-through it.
+connect it to Claude Code once as described in
+[plugins/expocut/README.md](plugins/expocut/README.md#connect-your-phone), then
+run `/expocut:status`.
 
 Needs the phone on the same Wi-Fi. Full guide and troubleshooting: [plugins/expocut/README.md](plugins/expocut/README.md).
 

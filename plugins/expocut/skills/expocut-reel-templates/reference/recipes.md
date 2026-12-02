@@ -3,7 +3,7 @@
 Copy-paste JSON that has been **built on a simulator and exported to MP4**. Each
 block is the shape that survived; the "why" notes are the version that didn't.
 
-Run `node validate-reel.mjs your-reel.json` before every publish.
+Check every block against `layer-capability-matrix.json` before every publish.
 
 ---
 
@@ -350,8 +350,7 @@ More slots = more of the user's own content = a better reel. 12 photo slots over
 ## 9. Sim test loop (what actually verifies a template)
 
 ```bash
-# 1. offline lint first — catches ~everything in <1s
-node validate-reel.mjs my-reel.json
+# 1. check the JSON against layer-capability-matrix.json first
 
 # 2. import + export on the simulator (MCP)
 #    import_template_json  → export_project  → returns {uri}

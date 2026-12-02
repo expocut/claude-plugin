@@ -1,6 +1,6 @@
 ---
 name: expocut-templates-brand
-description: "Start and finish branded ExpoCut projects from templates. Use for \"use a template\", \"start from the speaker card\", \"drop this template JSON into the editor\", \"apply my brand kit / logo / slogan / socials\", \"change the theme colours\", \"swap the palette\", \"save this edit as a template\", \"publish / share this to the Community\", \"delete my upload\", reels and themes. Owns list_templates, apply_template (slot bindings + themeId), import_template_json, set_template_theme (@role palette tokens), save_project_as_template (template vs snapshot), submit_template / list_my_submissions / delete_my_submission, list_reels / apply_reel / swap_reel_theme, and the brand profile tools (create / update / delete / get / list, apply_brand_profile_to_project). Do not use for authoring or debugging the reel JSON itself (expocut-reel-templates), importing Lottie / FCPXML / .mogrt / .cube files (expocut-template-import), or ordinary editing once the project exists (expocut-video-creating)."
+description: "Start and finish branded ExpoCut projects from templates. Use for \"use a template\", \"start from the speaker card\", \"drop this template JSON into the editor\", \"apply my brand kit / logo / slogan / socials\", \"change the theme colours\", \"swap the palette\", \"save this edit as a template\", reels and themes. Owns list_templates, apply_template (slot bindings + themeId), import_template_json, set_template_theme (@role palette tokens), save_project_as_template (template vs snapshot), list_reels / apply_reel / swap_reel_theme, and the brand profile tools (create / update / delete / get / list, apply_brand_profile_to_project). Do not use for authoring or debugging the reel JSON itself (expocut-reel-templates), importing Lottie / FCPXML / .mogrt / .cube files (expocut-template-import), or ordinary editing once the project exists (expocut-video-creating)."
 license: Free to use and redistribute with attribution to expocut.com.
 compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
 metadata:
@@ -11,15 +11,13 @@ metadata:
 # Templates, reels and brand kits with ExpoCut
 
 You are the templating and branding hand: you start projects from templates, keep the user's
-brand consistent across them, capture a finished edit as a template, and — only with explicit
-consent — publish it. Applying or importing a template always creates a new project (nothing is
+brand consistent across them, and capture a finished edit as a template. Applying or importing a template always creates a new project (nothing is
 overwritten); theme swaps, brand application and saves act on the open project and are undoable in
-the app; a Community upload leaves the phone and is public the moment it lands, so confirm before
-calling it.
+the app.
 
 ## When to use / hand off
 
-- Starting from a template, filling slots, theming, brand text/logo, saving, sharing: this skill.
+- Starting from a template, filling slots, theming, brand text/logo, saving: this skill.
 - Writing or fixing the Template / reel JSON (layers, slots, trackIndex, SVG, keyframes) →
   expocut-reel-templates. It documents the document format that `import_template_json` accepts.
 - Lottie / FCPXML / `.mogrt` / `.cube` / `.cdl` from other tools → expocut-template-import (its
@@ -96,21 +94,6 @@ calling it.
    with no slots. From MCP the JSON is only returned, not written to the My Templates rail: keep
    it (write it to a file) and reload it later with `import_template_json`. Check the layout with
    `capture_canvas { xray: true, grid: true }` before saving.
-7. Share to the Community — explicit consent first:
-   `submit_template { id: "acme-intro-v1", name: "Acme intro", description: "5 s brand opener", category: "Promo", retention: "7d", thumbnailUri: "file:///…/thumb.jpg", previewVideoUri: "file:///…/demo.mp4", stripPrivateMedia: true, metadata: { authorName: "Acme", tags: ["intro"] } }`
-   It snapshots the open project, zips local assets into an `.ectpl`, uploads, and publishes at
-   once (no moderation queue). Defaults: `retention: "1d"`, `stripPrivateMedia: true` (video /
-   image / audio URIs and `remoteSource` are cleared; text, masks, effects, keyframes stay).
-   Limits: bundle ≤ 100 MB, thumbnail ≤ 512 KB jpg / png / webp, `retention` one of `once`, `1d`,
-   `7d`, `21d`, `30d` (server cap 60 days). `metadata` is forwarded verbatim as JSON (the client
-   knows `authorName`, `authorEmail`, `licenseAgreement`, `categoryHint`, `tags`, `notes`). The
-   app UI gates this behind the Elite plan; the MCP call does not check, so treat it as an Elite
-   feature. Returns `{ ok, binaryId, publicUrl, thumbnailPublicUrl?, retention, expiresAtMs, … }`
-   and stores the owner credential locally.
-8. Manage uploads: `list_my_submissions` → rows with `binaryId`, `publicUrl`, `retention`,
-   `expiresAtMs`, `timeLeft`, `deleted`; `delete_my_submission { binaryId: "<from the list>" }` →
-   `{ ok, reason? }`. Only the device that uploaded can delete; if the local registry was cleared
-   the upload simply expires with its retention.
 
 ## Tools you will use
 
@@ -121,9 +104,6 @@ calling it.
 | `import_template_json` | New project from a Template document | `template*`, `name`, `bindings`, `themeId` |
 | `save_project_as_template` | Open project → Template JSON | `id*`, `name*`, `description`, `category`, `mode` `template|snapshot` |
 | `set_template_theme` | Swap palette on a palette project | `themeId*` (palette id or `my-brand`) |
-| `submit_template` | Publish to the Community | `id*`, `name*`, `description`, `category`, `retention` `once|1d|7d|21d|30d`, `thumbnailUri`, `previewVideoUri`, `stripPrivateMedia`, `metadata` |
-| `list_my_submissions` | This device's uploads | none |
-| `delete_my_submission` | Retract an upload | `binaryId*` |
 | `list_reels` / `apply_reel` / `swap_reel_theme` | Bundled reels (currently none) | `aspectRatio` / `reelId*`, `themeId`, `name`, `bindings` / `themeId*` |
 | `list_brand_profiles` | Summary of saved brands | none → id, name, isDefault, socialCount, updatedAt |
 | `get_brand_profile` | Full profile | `id*` |
@@ -190,17 +170,6 @@ set_template_theme { themeId: "original" }            → { themeId: "original",
 set_template_theme { themeId: "my-brand" }            // only when the default brand has colours
 ```
 
-### 4. Publish, check, retract
-
-```
-get_active_project
-capture_canvas { timeSec: 2, maxWidth: 512 }          // what will be shared
-// ask: "Publish 'Acme opener' to the Community for 7 days with your media stripped?"
-submit_template { id: "acme-opener-v1", name: "Acme opener", category: "Promo", retention: "7d", stripPrivateMedia: true }
-list_my_submissions                                   → [{ binaryId, publicUrl, timeLeft: "6d 23h", deleted: false }]
-delete_my_submission { binaryId: "<from the list>" } → { ok: true }
-```
-
 ## Pitfalls
 
 - `apply_template` only knows bundled templates (`speaker-card-v1`); CDN gallery templates and all
@@ -219,15 +188,12 @@ delete_my_submission { binaryId: "<from the list>" } → { ok: true }
   Re-number with `reorder_layer` or save a `snapshot`.
 - `save_project_as_template` does not persist to the phone from MCP even though the JSON is
   registered when the same action runs in the app UI. Always capture the returned `template`.
-- `submit_template` is irreversible in the sense that the file is public immediately; the only
-  undo is `delete_my_submission` from the same device. Keep `stripPrivateMedia: true` unless the
-  user explicitly says the footage may be public, and never set `retention` longer than asked.
-- `category` on `save_project_as_template` / `submit_template` is a free string to the validator
+- `category` on `save_project_as_template` is a free string to the validator
   but the gallery expects one of the eight categories above; use `My Templates` for private saves.
 - Time units: template JSON is milliseconds (`durationMs`, layer `startTime` / `duration`,
   `preferredDurationMs`, binding `durationMs`); layer tools you use afterwards (`add_*_layer`,
   `update_layer` patches) take seconds.
-- `delete_brand_profile` and `delete_my_submission` are destructive outside the editor's undo
+- `delete_brand_profile` is destructive outside the editor's undo
   stack — confirm with the user.
 
 ## Reference

@@ -183,9 +183,3 @@ set_layer_audio_offset { layerId: "audio2", offsetMs: -120 }   // nudge earlier 
 - https://expocut.com/mcp.html - full tool reference.
 - Siblings: expocut-kinetic-captions (styling), expocut-audio-post (ducking
   detail, loudness, stems), expocut-editor-ops (undo, playback, export).
-
-## Saved cloned voices and My audio
-
-Use list_saved_voices for voices the user has already saved with permission. clone_voice generates unlimited clips (up to 400 characters per request) and saves them in My audio. Default behavior also inserts an audio layer; pass addToTimeline:false to save only. The existing model-download, agreement and Allow use on MCP gates apply.
-
-list_created_audio supports query (script or voice name), offset and limit; default four results, max 100. Use add_created_audio_to_timeline with audioId and startTime (seconds) to reuse a result without generating it again. Inspect savedToLibrary/libraryWarning and addedToTimeline in clone_voice results; a changed project is never given the old project's audio.

@@ -1,0 +1,200 @@
+#!/usr/bin/env node
+/**
+ * Make the synced expocut-* skills fit the Claude plugin directory's policy.
+ *
+ * Run after every `node tools/sync-plugin-skills.mjs` in the ExpoCut monorepo
+ * (that sync copies expocut.com/skills verbatim and would bring these back):
+ *
+ *   npm run prepare:directory
+ *
+ * What it removes, and why (directory findings on v0.4.0, 2026-12-02):
+ * - voice cloning (clone_voice, saved cloned voices, My audio): the directory
+ *   does not list plugins that clone a real person's voice
+ * - Community template publishing (submit_template, list_my_submissions,
+ *   delete_my_submission): publishes publicly with no signed-in account
+ * - running or downloading validate-reel.mjs: code run after review
+ * - the free-plan export limit wording (not announced yet)
+ *
+ * Every edit asserts that its source text is there (or already rewritten), so
+ * a wording change on expocut.com fails loudly instead of slipping through.
+ * Safe to run twice.
+ */
+import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const skills = join(root, 'plugins', 'expocut', 'skills');
+const problems = [];
+let edits = 0;
+
+const read = (rel) => readFileSync(join(skills, rel), 'utf8');
+const write = (rel, s) => writeFileSync(join(skills, rel), s);
+
+/**
+ * Replace `from` with `to` in one file; fine if already replaced. A pure
+ * deletion (empty `to`) can't be checked that way; the final sweep covers it.
+ */
+function replace(rel, from, to) {
+  const s = read(rel);
+  if (s.includes(from)) {
+    write(rel, s.split(from).join(to));
+    edits++;
+  } else if (to && !s.includes(to)) {
+    problems.push(`${rel}: text not found: ${JSON.stringify(from.slice(0, 80))}`);
+  }
+}
+
+/** Remove a block from `start` up to (not including) `end`, or to EOF. */
+function cut(rel, start, end) {
+  const s = read(rel);
+  const i = s.indexOf(start);
+  if (i < 0) return; // already removed
+  const j = end ? s.indexOf(end, i + start.length) : s.length;
+  if (j < 0) return problems.push(`${rel}: end marker not found after ${JSON.stringify(start)}`);
+  write(rel, (s.slice(0, i).replace(/\n+$/, '\n') + (end ? '\n' + s.slice(j) : '')));
+  edits++;
+}
+
+/** Remove `## tool` sections from a generated references/tools.md. */
+function dropTools(rel, names) {
+  let s = read(rel);
+  for (const name of names) {
+    const re = new RegExp(`\\n## ${name}\\n[\\s\\S]*?(?=\\n## |$)`);
+    if (re.test(s)) {
+      s = s.replace(re, '');
+      edits++;
+    }
+  }
+  write(rel, s.replace(/\n*$/, '\n'));
+}
+
+function* walk(dir, base = skills) {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) yield* walk(p, base);
+    else if (n.endsWith('.md')) yield relative(base, p);
+  }
+}
+
+// ── voice cloning ────────────────────────────────────────────────────
+const CLONE_TOOLS = ['clone_voice', 'list_saved_voices', 'list_created_audio', 'add_created_audio_to_timeline'];
+cut('expocut-voice-narration/SKILL.md', '## Saved cloned voices and My audio');
+
+// ── Community publishing ─────────────────────────────────────────────
+const PUBLISH_TOOLS = ['submit_template', 'list_my_submissions', 'delete_my_submission'];
+const TB = 'expocut-templates-brand/SKILL.md';
+replace(TB, '\\"publish / share this to the Community\\", \\"delete my upload\\", ', '');
+replace(TB, 'submit_template / list_my_submissions / delete_my_submission, ', '');
+replace(TB,
+  "brand consistent across them, capture a finished edit as a template, and — only with explicit\nconsent — publish it. ",
+  "brand consistent across them, and capture a finished edit as a template. ");
+replace(TB,
+  "the app; a Community upload leaves the phone and is public the moment it lands, so confirm before\ncalling it.",
+  "the app.");
+replace(TB, 'theming, brand text/logo, saving, sharing: this skill.', 'theming, brand text/logo, saving: this skill.');
+cut(TB, '7. Share to the Community', '## Tools you will use');
+for (const t of PUBLISH_TOOLS) {
+  const s = read(TB);
+  const row = s.split('\n').find((l) => l.startsWith(`| \`${t}\` |`));
+  if (row) { write(TB, s.replace(row + '\n', '')); edits++; }
+}
+cut(TB, '### 4. Publish, check, retract', '## Pitfalls');
+cut(TB, '- `submit_template` is irreversible', '- `category` on');
+replace(TB, '\n\n- `category` on', '\n- `category` on'); // keep the Pitfalls list tight
+replace(TB, '`category` on `save_project_as_template` / `submit_template` is a free string',
+  '`category` on `save_project_as_template` is a free string');
+replace(TB, '`delete_brand_profile` and `delete_my_submission` are destructive',
+  '`delete_brand_profile` is destructive');
+
+const RT = 'expocut-reel-templates/SKILL.md';
+replace(RT,
+  '- Applying the bundled template, brand profiles, `set_template_theme` palettes, Community\n  `submit_template` / `delete_my_submission` → **expocut-templates-brand**.',
+  '- Applying the bundled template, brand profiles, `set_template_theme` palettes →\n  **expocut-templates-brand**.');
+replace('expocut-template-import/references/formats.md',
+  'Zip bundle (`template.json` + `assets/…`, produced by `submit_template`)',
+  'Zip bundle (`template.json` + `assets/…`, exported by the app)');
+
+// ── validate-reel.mjs: no running or downloading code ────────────────
+replace(RT, '- [ ] Ran `node reference/validate-reel.mjs my-reel.json` — zero ERRORs.',
+  '- [ ] Checked every layer against `reference/layer-capability-matrix.json` and §12 — no `breaks` combos.');
+replace(RT, 'machine-readable in `reference/layer-capability-matrix.json`; enforced offline by\n`reference/validate-reel.mjs`.',
+  'machine-readable in `reference/layer-capability-matrix.json`.');
+{
+  const s = read(RT);
+  const lines = s.split('\n').filter((l) => !l.startsWith('| `reference/validate-reel.mjs` |')
+    && !l.startsWith('If `reference/validate-reel.mjs` is missing'));
+  const out = lines.join('\n').replace(/(\| `reference\/layer-capability-matrix\.json` \|[^\n]*\n)\n(\| `reference\/schema\.md`)/, '$1$2');
+  if (out !== s) { write(RT, out); edits++; }
+}
+const REC = 'expocut-reel-templates/reference/recipes.md';
+replace(REC, 'Run `node validate-reel.mjs your-reel.json` before every publish.',
+  'Check every block against `layer-capability-matrix.json` before every publish.');
+replace(REC, '# 1. offline lint first — catches ~everything in <1s\nnode validate-reel.mjs my-reel.json\n',
+  '# 1. check the JSON against layer-capability-matrix.json first\n');
+
+// ── unannounced export-limit wording ─────────────────────────────────
+const LIMIT = [
+  [' Free allows 100 completed exports and requires email verification after 10; paid packages are unlimited. Use get_export_allowance to inspect this gate. Verification is completed in the app.',
+    ' Use get_export_allowance to check whether this installation can export right now.'],
+  ['Read the current export allowance without exporting or exposing the account email. Free: 100 completed exports per installation, email verification before export 11. Paid packages: unlimited. Other export checks still apply.',
+    'Read whether this installation can export right now, without exporting. Other export checks still apply.'],
+  ['Call get_export_allowance before export_project when checking access. Free includes 100 completed exports per installation, with email verification required after 10; paid packages have unlimited exports. The readout includes gate, remaining and emailVerified, without exposing the address. Verification is completed in the app; the export pipeline enforces the gate.',
+    'Call get_export_allowance before export_project when checking access. It reports whether this installation can export right now; relay what it says to the user. Anything it asks the user to do happens in the app, and the export pipeline enforces it.'],
+];
+
+for (const rel of walk(skills)) {
+  if (rel.endsWith('references/tools.md')) dropTools(rel, [...CLONE_TOOLS, ...PUBLISH_TOOLS]);
+  let s = read(rel);
+  const before = s;
+  for (const [a, b] of LIMIT) s = s.split(a).join(b);
+  if (s !== before) { write(rel, s); edits++; }
+}
+
+// ── README: list the tools the skills use ────────────────────────────
+// The directory asks a plugin whose users host their own server to list its
+// tools in the README. Built from the (already cleaned) references/tools.md.
+const readmePath = join(root, 'plugins', 'expocut', 'README.md');
+{
+  const tools = new Map([['ping', 'Health check. Returns "pong" with a server timestamp.']]);
+  for (const rel of walk(skills)) {
+    if (!rel.endsWith('references/tools.md')) continue;
+    for (const m of read(rel).matchAll(/\n## ([a-z0-9_]+)\n\n([^\n]+)/g)) {
+      if (tools.has(m[1]) && m[1] !== 'ping') continue;
+      let d = m[2].replace(/`/g, '').trim();
+      const stop = d.search(/\. (?=[A-Z(])/);
+      if (stop > 0) d = d.slice(0, stop + 1);
+      if (d.length > 160) d = d.slice(0, 157).replace(/\s+\S*$/, '') + '…';
+      tools.set(m[1], d.replace(/\|/g, '\\|'));
+    }
+  }
+  const rows = [...tools].sort(([a], [b]) => a.localeCompare(b)).map(([n, d]) => `| \`${n}\` | ${d} |`);
+  const block = `<!-- tools:start -->\n${tools.size} tools.\n\n| Tool | What it does |\n| --- | --- |\n${rows.join('\n')}\n<!-- tools:end -->`;
+  const s = readFileSync(readmePath, 'utf8');
+  const out = s.replace(/<!-- tools:start -->[\s\S]*?<!-- tools:end -->/, block);
+  if (out === s && !s.includes(block)) problems.push('README.md: tools markers not found');
+  if (out !== s) { writeFileSync(readmePath, out); edits++; }
+}
+
+// ── final sweep: nothing banned may remain ───────────────────────────
+const BANNED = [
+  /clone_voice|list_saved_voices|cloned voice|voice clon/i,
+  /submit_template|list_my_submissions|delete_my_submission|to the Community/i,
+  /node (reference\/)?validate-reel\.mjs|validate-reel\.mjs\` is missing/,
+  /100 (completed )?exports|email verification|paid packages|emailVerified|Elite plan/i,
+];
+const pluginDir = join(root, 'plugins', 'expocut');
+for (const rel of walk(pluginDir, pluginDir)) {
+  const s = readFileSync(join(pluginDir, rel), 'utf8');
+  for (const re of [...BANNED, /claude mcp add/]) {
+    if (re.source === 'claude mcp add' && rel === 'README.md') continue; // README is where pairing lives
+    const m = s.match(re);
+    if (m) problems.push(`${rel}: still contains ${JSON.stringify(m[0])}`);
+  }
+}
+
+if (problems.length) {
+  console.error(`prepare-directory: ${problems.length} problem(s)\n  ` + problems.join('\n  '));
+  process.exit(1);
+}
+console.log(`prepare-directory: ${edits} edit(s); skills are clean`);

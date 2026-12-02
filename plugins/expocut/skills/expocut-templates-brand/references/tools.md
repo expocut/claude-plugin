@@ -84,14 +84,6 @@ Delete a brand profile. If the deleted profile was default, the first remaining 
 | --- | --- | --- |
 | id\* | string |  |
 
-## delete_my_submission
-
-Delete a template previously submitted from this device. Uses the local delete credential issued at upload time — only the original uploader can succeed. Returns {ok, reason?}. Marks the registry row `deleted:true` on success; a follow-up `list_my_submissions` will show the flag until the row is purged.
-
-| param | type | notes |
-| --- | --- | --- |
-| binaryId\* | string | Submission id returned by list_my_submissions. |
-
 ## describe_canvas
 
 Describe — as structured TEXT, no image — exactly what is composited at a given frame. Returns, for the requested time (default = current playhead): every VISIBLE layer sorted top-most first, each with its resolved bounding box in canvas % (x/y/w/h, top-left anchored; approx=true when the size is estimated), paint order (lower trackIndex paints on top), opacity and type; plus how many layers are hidden, scheduled outside this frame, or non-visual (audio never paints and is never listed). This is the cheap, mount-free companion to capture_canvas — use it to reason about layout, overlap and z-order without spending an image. timeSec scrubs the described frame only.
@@ -135,12 +127,6 @@ No parameters.
 ## list_layers
 
 List all layers in the active project. Returns a compact summary per layer.
-
-No parameters.
-
-## list_my_submissions
-
-Return the local registry of Community template submissions owned by this device — every entry carries a binaryId, publicUrl, retention preset, expiry, and computed time-left. Use as the input to `delete_my_submission`. Snapshots the store synchronously; no network.
 
 No parameters.
 
@@ -195,22 +181,6 @@ Re-theme the currently-open palette-based template project with a different pale
 | param | type | notes |
 | --- | --- | --- |
 | themeId\* | string |  |
-
-## submit_template
-
-Snapshot the currently-open project, bundle its local file:// assets into an .ectpl zip, and submit it to the ExpoCut Community. Uses snapshot mode so every layer property is preserved verbatim. The app UI requires Elite; submissions are validated and published immediately. Private media is stripped by default; set stripPrivateMedia=false only when the author explicitly intends to share source media. Returns the shared template, optional preview links, retention/expiry, and an owner record so only this device can delete the submission.
-
-| param | type | notes |
-| --- | --- | --- |
-| id\* | string |  |
-| name\* | string |  |
-| description | string |  |
-| category | string |  |
-| metadata | object | Optional author + submission metadata forwarded to the backend as a JSON form field. |
-| retention | string | one of: `once`, `1d`, `7d`, `21d`, `30d` — How long the Community keeps the submission. "once" deletes on first download; otherwise it auto-deletes after the interval. The service caps retention at 60 days. |
-| thumbnailUri | string | Optional local file:// URI to a thumbnail image (jpg/png/webp, ≤512 KB) for the Community preview. |
-| previewVideoUri | string | Optional local file:// URI for a rendered demo MP4 to show with the Community template. |
-| stripPrivateMedia | boolean | Defaults true: remove video/image/audio source URIs before sharing while preserving masks, effects, keyframes and layout. Set false only for media explicitly intended to be public. |
 
 ## swap_reel_theme
 
