@@ -250,6 +250,15 @@ let textBytes = 0;
     else if (!/\.(png|jpe?g|gif|webp)$/i.test(n)) textBytes += statSync(p).size;
   }
 })(pluginDir);
+// The directory refuses images and fonts it can't check (finding on v0.5.2,
+// 2026-12-06); the listing icon is set on the submission page instead.
+(function media(dir) {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) media(p);
+    else if (/\.(png|jpe?g|gif|webp|svg|ico|ttf|otf|woff2?)$/i.test(n)) problems.push(`${relative(pluginDir, p)}: images and fonts are refused`);
+  }
+})(pluginDir);
 if (textBytes > TEXT_BUDGET) problems.push(`plugin text is ${textBytes} bytes, over the ${TEXT_BUDGET}-byte budget`);
 
 if (problems.length) {
