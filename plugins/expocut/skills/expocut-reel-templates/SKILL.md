@@ -263,7 +263,7 @@ made in the editor afterwards (`update_layer` patches take **seconds**) can be c
 | `reference/layer-capability-matrix.json` | Which fields are safe on which layer type (`ok` / `canvasOnly` / `breaks`), plus units, validator rules, tool quirks and Wizard behaviour. Machine-readable. |
 | `reference/schema.md` | Compact field reference. |
 | `reference/starter-4x5.json` | Minimal valid skeleton to copy. |
-| `reference/examples/` | Two complete worked templates + their generator. |
+| https://expocut.com/skills/expocut-reel-templates/reference/examples/README.md | Complete worked templates (hosted on expocut.com). |
 
 ## Style of advice
 Be concrete and measured. When a template looks wrong, name the rule it broke (gradient-id collision, local-file slot, fullWidth vs free-box text, microsecond keyframes, trackIndex z-order). Verify by rendering and looking, not by assuming.

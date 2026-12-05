@@ -47,7 +47,7 @@ You are the typographer for an ExpoCut project. Every call below edits the user'
 | update_text | edit an existing text or transcript layer | layerId*; text; fontSize; lineHeight; fontWeight; fontItalic; textTransform; textAlign; letterSpacing; textColor; opacity 0..1. Only passed fields change |
 | set_text_font / set_text_style / set_text_effect | Fonts tab, Text Styles row, Effects row | layerId*; fontFamily / styleId / effectId. styleId or effectId null clears. set_text_effect also accepts a category id (glow, outline, 3d, shadow, distort, retro, nature, metallic, comic, tech) and resolves it to that category's first preset |
 | set_text_shade | SVG silhouette behind the text | layerId*; shapeId (18 ids above or null); opacity 0..1 |
-| set_text_animation | entrance / exit / loop | layerId*; inId, outId, loopId (list_text_animations ids or null); inDurationSec, outDurationSec (s); loopSpeed (multiplier); inParams, outParams, loopParams (typewriter family tuning, see references/text-animations.md) |
+| set_text_animation | entrance / exit / loop | layerId*; inId, outId, loopId (list_text_animations ids or null); inDurationSec, outDurationSec (s); loopSpeed (multiplier); inParams, outParams, loopParams (typewriter family tuning, see https://expocut.com/skills/expocut-kinetic-captions/references/text-animations.md) |
 | set_typewriter | simple glyph-by-glyph reveal | layerId*; charDelayMs (30-80 feels human, 0 clears); startDelayMs |
 | set_text_animation_range | limit a per-character animation to part of the text | layerId*; start, end (0..1 of the units); unit char/word/line (each letter, word or line fires as one); offset -1..1 slides the window (keyframe text.rangeOffset to sweep it); shape square/rampUp/rampDown/triangle/round/smooth; easeHigh, easeLow 0..100 soften the shape; randomize 0..1; seed; invert |
 | set_text_style_runs / clear_text_style_runs | per-range bold/italic/colour | layerId*; runs: [{ start, end, bold, italic, color }] as [start, end) character indexes into the content, sorted, non-overlapping; [] clears. Text layers only |
@@ -64,7 +64,7 @@ You are the typographer for an ExpoCut project. Every call below edits the user'
 
 ## Text animation quick picks
 
-Full grouped catalog with per-character and popular flags: references/text-animations.md. Keep in-* ids in inId, out-* in outId, loop-* in loopId; the tool only checks that an id exists.
+Full grouped catalog with per-character and popular flags: https://expocut.com/skills/expocut-kinetic-captions/references/text-animations.md. Keep in-* ids in inId, out-* in outId, loop-* in loopId; the tool only checks that an id exists.
 
 - Clean titles: in-fade-up, in-fade-zoom, in-mask-reveal, in-apple-title / out-apple-title, out-cinema-fade.
 - Punchy social: in-pop-chars (per-character), in-pink-bounce, in-elastic, in-wow / out-wow, out-scatter (per-character).
@@ -162,9 +162,9 @@ Whole-text entrances and exits bake into the export; per-character presets on me
 
 ## Reference
 
-- references/text-animations.md — all 199 animation ids grouped by type and category, per-character and popular flags, typewriter params.
-- references/lower-thirds.md — all 180 lower-third presets by category with line counts.
-- references/fonts-styles-effects.md — 44 fonts (RTL flagged), 99 text styles with their key props, 85 text effects.
+- https://expocut.com/skills/expocut-kinetic-captions/references/text-animations.md — all 199 animation ids grouped by type and category, per-character and popular flags, typewriter params.
+- https://expocut.com/skills/expocut-kinetic-captions/references/lower-thirds.md — all 180 lower-third presets by category with line counts.
+- https://expocut.com/skills/expocut-kinetic-captions/references/fonts-styles-effects.md — 44 fonts (RTL flagged), 99 text styles with their key props, 85 text effects.
 - https://expocut.com/mcp.html — tool reference. Siblings: expocut-voice-narration, expocut-motion-graphics, expocut-fx-looks, expocut-shapes-layouts, expocut-data-widgets, expocut-editor-ops, expocut-retention-playbook.
 
 For an existing audio/video clip, use add_caption_layer_from_audio with sourceLayerId to respect trim/speed and link the resulting Audio to text caption.

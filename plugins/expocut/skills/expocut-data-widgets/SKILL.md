@@ -23,7 +23,7 @@ You are the data storyteller. Numbers perform when they move and when one number
 
 1. A project must be open. get_canvas_info tells you the canvas size and duration; list_layers lists ids (widget ids look like clock_m0c3k1x9_7a2b4c1d, scoreboard_…, bar-chart-race_…).
 2. list_widgets returns id, name, category and layerType. The widgetId goes to add_widget_layer; the layerType is what get_layer reports.
-3. Every widget config has a default factory; add_widget_layer deep-merges your partial config into it, so pass only the keys you change. Read the real keys in references/widget-configs.md before guessing.
+3. Every widget config has a default factory; add_widget_layer deep-merges your partial config into it, so pass only the keys you change. Read the real keys in https://expocut.com/skills/expocut-data-widgets/references/widget-configs.md before guessing.
 4. Widgets are auto-sized: x/y place the top-left corner in canvas percent (default 50/50, which is off-centre). Use describe_canvas after adding to read the box and re-place with update_layer.
 
 ## Core workflow
@@ -37,7 +37,7 @@ You are the data storyteller. Numbers perform when they move and when one number
 
 ## Widgets and the config keys that matter
 
-Shared keys on almost every widget: transition (none, fade, slideUp, slideDown, slideLeft, slideRight, zoom, bounce) with transitionDuration (ms); glowEnabled/glowColor/glowRadius; borderEnabled/borderColor/borderWidth; shadowEnabled/shadowColor/shadowOffsetX/shadowOffsetY; fontSize (pt); bgColor/bgOpacity. Full lists with defaults: references/widget-configs.md.
+Shared keys on almost every widget: transition (none, fade, slideUp, slideDown, slideLeft, slideRight, zoom, bounce) with transitionDuration (ms); glowEnabled/glowColor/glowRadius; borderEnabled/borderColor/borderWidth; shadowEnabled/shadowColor/shadowOffsetX/shadowOffsetY; fontSize (pt); bgColor/bgOpacity. Full lists with defaults: https://expocut.com/skills/expocut-data-widgets/references/widget-configs.md.
 
 | widgetId | layer type | config keys you will actually set |
 | --- | --- | --- |
@@ -211,5 +211,5 @@ The page gets window.__expocut.beats (beat times in ms from the html layer's sta
 
 ## Reference
 
-- references/widget-configs.md — every widget config key with its default and enum values, the ticker and bar-chart-race shapes, CSV contract.
+- https://expocut.com/skills/expocut-data-widgets/references/widget-configs.md — every widget config key with its default and enum values, the ticker and bar-chart-race shapes, CSV contract.
 - https://expocut.com/mcp.html — tool reference. Siblings: expocut-kinetic-captions (lower thirds, captions), expocut-shapes-layouts (shape widget, plates), expocut-motion-graphics (keyframes), expocut-audio-post (pops and beat sync), expocut-template-import (Lottie files), expocut-editor-ops (capture, export, undo).

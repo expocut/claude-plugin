@@ -15,11 +15,18 @@
  * - running or downloading validate-reel.mjs: code run after review
  * - the free-plan export limit wording (not announced yet)
  *
+ * And to stay under the directory's 500 KiB text limit for non-Verified
+ * organizations (finding on v0.5.1, 2026-12-05), it drops every generated
+ * references/tools.md (the server sends each tool's parameters itself) and
+ * moves the largest catalogs to their hosted copies on expocut.com/skills,
+ * rewriting the skills' links to point there. The run fails if the plugin's
+ * non-image files still exceed TEXT_BUDGET bytes.
+ *
  * Every edit asserts that its source text is there (or already rewritten), so
  * a wording change on expocut.com fails loudly instead of slipping through.
  * Safe to run twice.
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,14 +35,16 @@ const skills = join(root, 'plugins', 'expocut', 'skills');
 const problems = [];
 let edits = 0;
 
-const read = (rel) => readFileSync(join(skills, rel), 'utf8');
-const write = (rel, s) => writeFileSync(join(skills, rel), s);
+const abs = (rel) => (rel.startsWith('/') ? rel : join(skills, rel));
+const read = (rel) => readFileSync(abs(rel), 'utf8');
+const write = (rel, s) => writeFileSync(abs(rel), s);
 
 /**
  * Replace `from` with `to` in one file; fine if already replaced. A pure
  * deletion (empty `to`) can't be checked that way; the final sweep covers it.
  */
 function replace(rel, from, to) {
+  if (!existsSync(abs(rel))) return; // moved to expocut.com below
   const s = read(rel);
   if (s.includes(from)) {
     write(rel, s.split(from).join(to));
@@ -155,25 +164,62 @@ for (const rel of walk(skills)) {
 // The directory asks a plugin whose users host their own server to list its
 // tools in the README. Built from the (already cleaned) references/tools.md.
 const readmePath = join(root, 'plugins', 'expocut', 'README.md');
-{
-  const tools = new Map([['ping', 'Health check. Returns "pong" with a server timestamp.']]);
-  for (const rel of walk(skills)) {
-    if (!rel.endsWith('references/tools.md')) continue;
-    for (const m of read(rel).matchAll(/\n## ([a-z0-9_]+)\n\n([^\n]+)/g)) {
-      if (tools.has(m[1]) && m[1] !== 'ping') continue;
-      let d = m[2].replace(/`/g, '').trim();
-      const stop = d.search(/\. (?=[A-Z(])/);
-      if (stop > 0) d = d.slice(0, stop + 1);
-      if (d.length > 160) d = d.slice(0, 157).replace(/\s+\S*$/, '') + '…';
-      tools.set(m[1], d.replace(/\|/g, '\\|'));
-    }
+const toolFiles = [...walk(skills)].filter((rel) => rel.endsWith('references/tools.md'));
+if (toolFiles.length) {
+  const names = new Set(['ping']);
+  for (const rel of toolFiles) {
+    for (const m of read(rel).matchAll(/\n## ([a-z0-9_]+)\n/g)) names.add(m[1]);
   }
-  const rows = [...tools].sort(([a], [b]) => a.localeCompare(b)).map(([n, d]) => `| \`${n}\` | ${d} |`);
-  const block = `<!-- tools:start -->\n${tools.size} tools.\n\n| Tool | What it does |\n| --- | --- |\n${rows.join('\n')}\n<!-- tools:end -->`;
+  const lines = [];
+  let line = '';
+  for (const n of [...names].sort()) {
+    const item = `\`${n}\``;
+    if (line && line.length + item.length + 2 > 78) { lines.push(line + ','); line = item; }
+    else line = line ? `${line}, ${item}` : item;
+  }
+  lines.push(line + '.');
+  const block = `<!-- tools:start -->\n${names.size} tools:\n\n${lines.join('\n')}\n<!-- tools:end -->`;
   const s = readFileSync(readmePath, 'utf8');
   const out = s.replace(/<!-- tools:start -->[\s\S]*?<!-- tools:end -->/, block);
   if (out === s && !s.includes(block)) problems.push('README.md: tools markers not found');
   if (out !== s) { writeFileSync(readmePath, out); edits++; }
+}
+replace(readmePath,
+  '`expocut-*` editing skills (each with a `references/tools.md` of exact tool\nsignatures generated from the app) and a `/expocut:status` check.',
+  '`expocut-*` editing skills and a `/expocut:status` check. The largest reference\ncatalogs are linked from the skills and hosted on expocut.com.');
+replace(readmePath,
+  "skills teach. Each skill's `references/tools.md` has the exact parameters.",
+  "skills teach. The server sends each tool's exact parameters to Claude Code.");
+
+// ── size: stay under the directory's 500 KiB text limit ──────────────
+const HOST = 'https://expocut.com/skills';
+replace('expocut-mcp/SKILL.md',
+  '- The companion skills bundled with this plugin (each ships `references/tools.md`\n  with exact signatures). Open the one that matches the request:',
+  '- The companion skills bundled with this plugin (the server sends each tool\'s exact\n  parameters). Open the one that matches the request:');
+for (const rel of toolFiles) { rmSync(join(skills, rel)); edits++; }
+const HOSTED = [
+  'expocut-fx-looks/references/effects-catalog.md',
+  'expocut-kinetic-captions/references/lower-thirds.md',
+  'expocut-kinetic-captions/references/fonts-styles-effects.md',
+  'expocut-kinetic-captions/references/text-animations.md',
+  'expocut-data-widgets/references/widget-configs.md',
+  'expocut-template-import/references/formats.md',
+];
+for (const file of HOSTED) {
+  const [skill, ...rest] = file.split('/');
+  const local = rest.join('/');
+  const skillMd = `${skill}/SKILL.md`;
+  const esc = local.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  const s = read(skillMd);
+  const out = s.replace(new RegExp(`(?<![\\w/.-])${esc}`, 'g'), `${HOST}/${file}`);
+  if (out !== s) { write(skillMd, out); edits++; }
+  if (existsSync(join(skills, file))) { rmSync(join(skills, file)); edits++; }
+}
+replace(RT, '| `reference/examples/` | Two complete worked templates + their generator. |',
+  `| ${HOST}/expocut-reel-templates/reference/examples/README.md | Complete worked templates (hosted on expocut.com). |`);
+if (existsSync(join(skills, 'expocut-reel-templates/reference/examples'))) {
+  rmSync(join(skills, 'expocut-reel-templates/reference/examples'), { recursive: true });
+  edits++;
 }
 
 // ── final sweep: nothing banned may remain ───────────────────────────
@@ -188,14 +234,26 @@ for (const rel of walk(pluginDir, pluginDir)) {
   const s = readFileSync(join(pluginDir, rel), 'utf8');
   // The directory refuses plugin text that adds an MCP server the plugin does
   // not declare (DP_TAG_BOUNCE); setup lives on expocut.com and the repo README.
-  for (const re of [...BANNED, /claude mcp (add|remove|get)|--header|Bearer /]) {
+  for (const re of [...BANNED, /claude mcp (add|remove|get)|--header|Bearer /, /references\/tools\.md/]) {
     const m = s.match(re);
     if (m) problems.push(`${rel}: still contains ${JSON.stringify(m[0])}`);
   }
 }
 
+// Every file but images counts toward the limit (SVG included).
+const TEXT_BUDGET = 480_000; // bytes; the directory's limit is 500 KiB
+let textBytes = 0;
+(function size(dir) {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) size(p);
+    else if (!/\.(png|jpe?g|gif|webp)$/i.test(n)) textBytes += statSync(p).size;
+  }
+})(pluginDir);
+if (textBytes > TEXT_BUDGET) problems.push(`plugin text is ${textBytes} bytes, over the ${TEXT_BUDGET}-byte budget`);
+
 if (problems.length) {
   console.error(`prepare-directory: ${problems.length} problem(s)\n  ` + problems.join('\n  '));
   process.exit(1);
 }
-console.log(`prepare-directory: ${edits} edit(s); skills are clean`);
+console.log(`prepare-directory: ${edits} edit(s); skills are clean; ${textBytes} bytes of text`);
