@@ -2,7 +2,7 @@
 name: expocut-motion-graphics
 description: "Animate layers in the ExpoCut mobile editor through its MCP server - keyframes on 63 properties (position, scale, rotation, opacity, blur, colour, mask geometry, shape morph, 3D explode) with hold, linear, bezier and preset easing, 25 motion-path presets, a project virtual camera with per-layer parallax depth, one-call mask animations, and in/out transitions incl. GPU shader wipes and a glass-shard assemble / shatter. Use when the user says animate, keyframe, ease, pop in, bounce, overshoot, Ken Burns, push in, parallax, camera move, orbit, follow a path, mask wipe, reveal, spin, wiggle, loop, \"make it move\", logo sting, shard logo, 3D logo, exploded view, shatter, shape morph, animated badge, or wants a photo slideshow with motion. Do not use for text animation presets, typewriter or captions (use expocut-kinetic-captions), for cut-to-cut junction transitions, speed ramps or beat cuts (use expocut-social-speed-edit), or for blend modes, track mattes, parenting rigs and time remap (use expocut-compositing)."
 license: Free to use and redistribute with attribution to expocut.com.
-compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
+compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available.
 metadata:
   author: ExpoCut (expotechin.com)
   version: "3.6.0"

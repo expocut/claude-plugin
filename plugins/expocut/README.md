@@ -18,23 +18,23 @@ the same Wi-Fi as this computer.
 
 ## Before you start
 
-These skills drive the MCP server built into the ExpoCut app; the plugin does
-not connect to it or set it up. Turn it on in ExpoCut under **Settings → AI
-Agent (MCP Server)**; https://expocut.com/mcp.html explains how to use it with
-Claude Code. Then run `/expocut:status`, and try "list my ExpoCut projects" or
-"make a 15-second 9:16 reel from my last project".
+These skills teach Claude how to use the tools of the MCP server built into
+the ExpoCut app. The plugin includes no MCP server and sets none up: the
+skills work hands-on in a Claude Code session where ExpoCut's tools are
+already available, and as guidance otherwise. Run `/expocut:status` to see
+which, then try "list my ExpoCut projects" or "make a 15-second 9:16 reel
+from my last project".
 
-**Upgrading from 0.2.x–0.4.x:** the plugin no longer sets up the connection or
-ships `/expocut:connect` and `/expocut:disconnect`.
+**Upgrading from 0.2.x–0.4.x:** `/expocut:connect` and `/expocut:disconnect`
+were removed in 0.5.0.
 
 ## Troubleshooting
 
 - **`/expocut:status` says ExpoCut doesn't answer**: the phone is asleep,
   ExpoCut is in the background, or the phone and this computer are on
   different networks. Guest Wi-Fi and "AP isolation" block phone-to-computer
-  traffic. The address ExpoCut shows can also change after the phone
-  reconnects to Wi-Fi.
-- **iPhone shows the server as running but nothing connects**: Local Network
+  traffic.
+- **iPhone shows the server as running but nothing answers**: Local Network
   permission was denied. Enable ExpoCut under Settings → Privacy & Security →
   Local Network.
 

@@ -152,11 +152,21 @@ const LIMIT = [
     'Call get_export_allowance before export_project when checking access. It reports whether this installation can export right now; relay what it says to the user. Anything it asks the user to do happens in the app, and the export pipeline enforces it.'],
 ];
 
+// ── no server setup, even by pointer (DP_TAG_BOUNCE again on v0.5.3,
+// 2026-12-18): "paired with the server" and links that explain how to make
+// the server available read as a step that adds an undeclared server.
+const COMPAT = [
+  ["compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).",
+    "compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available."],
+  ["compatibility: Works standalone as guidance for hand-authoring the JSON; becomes hands-on when paired with the ExpoCut in-app MCP server (build in the editor, then export the reel).",
+    "compatibility: Works standalone as guidance for hand-authoring the JSON; becomes hands-on in a session where ExpoCut's MCP tools are already available (build in the editor, then export the reel)."],
+];
+
 for (const rel of walk(skills)) {
   if (rel.endsWith('references/tools.md')) dropTools(rel, [...CLONE_TOOLS, ...PUBLISH_TOOLS]);
   let s = read(rel);
   const before = s;
-  for (const [a, b] of LIMIT) s = s.split(a).join(b);
+  for (const [a, b] of [...LIMIT, ...COMPAT]) s = s.split(a).join(b);
   if (s !== before) { write(rel, s); edits++; }
 }
 
@@ -234,7 +244,10 @@ for (const rel of walk(pluginDir, pluginDir)) {
   const s = readFileSync(join(pluginDir, rel), 'utf8');
   // The directory refuses plugin text that adds an MCP server the plugin does
   // not declare (DP_TAG_BOUNCE); setup lives on expocut.com and the repo README.
-  for (const re of [...BANNED, /claude mcp (add|remove|get)|--header|Bearer /, /references\/tools\.md/]) {
+  // v0.5.3 was refused again for pointers to setup: a link that "explains"
+  // connecting, the address/token ExpoCut shows, or being "paired with" it.
+  const SETUP = /claude mcp (add|remove|get)|--header|Bearer |\.mcp\.json|mcpServers|explains (how to use it with Claude Code|what to do)|makes it\s+available to Claude Code|address (and|or) token|\*\*Rotate\*\*|needing authentication|paired with the ExpoCut|Server URL/i;
+  for (const re of [...BANNED, SETUP, /references\/tools\.md/]) {
     const m = s.match(re);
     if (m) problems.push(`${rel}: still contains ${JSON.stringify(m[0])}`);
   }

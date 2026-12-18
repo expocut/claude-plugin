@@ -2,7 +2,7 @@
 name: expocut-audio-post
 description: "Mixes and post-produces audio in ExpoCut through its in-app MCP server - on-device stem separation (vocals, drums, bass, other), karaoke and vocal isolation, per-stem mixes, auto-ducking music under a vocal stem, beat times from the drum stem, audio-reactive zoom, flash and wobble, AI dialogue denoise, silence removal, loudness targets and gain maths, 37 per-layer audio effects, 25 audio in/out transitions, volume automation, fades, and sync offsets. Use when the user mentions stems, remove vocals, instrumental, karaoke, isolate the voice, duck the music, mix voice and music, beat sync, cut on the beat, pulse with the bass, clean up audio, denoise, hiss, hum, silence, LUFS, loudness, too quiet, too loud, compressor, EQ, reverb, fade the music, crossfade, lip-sync offset, or background music. Do not use for generating a voiceover or transcribing speech (expocut-voice-narration) or for caption styling (expocut-kinetic-captions)."
 license: Free to use and redistribute with attribution to expocut.com.
-compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
+compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available.
 metadata:
   author: ExpoCut (expotechin.com)
   version: "3.0.1"

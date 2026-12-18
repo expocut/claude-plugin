@@ -2,7 +2,7 @@
 name: expocut-fx-looks
 description: "Apply ExpoCut's stylised looks through its MCP server - 68 image and video shader filters including the seven parametric engines and their named presets via set_layer_shader_filter, the map-driven pair compoundblur and displacementmap plus the assisted tools (apply_subject_blur, apply_liquify, apply_face_blur, set_layer_shutter_angle), the 77 per-layer video effects, animated shaders (add_generative_bg_layer), layer animations (set_layer_effect), CDN light-leak overlays, borders and neon glow. Use for \"film look\", \"film grain\", \"halation\", \"VHS\", \"glitch\", \"cartoon\", \"lens flare\", \"light leak\", \"neon glow\", \"vignette\", \"animated background\", \"blur the background\", \"bokeh\", \"liquify\", \"blur faces\", \"motion blur\", \"stack effects on this clip\". Do not use for colour correction and LUTs (expocut-color-grading), clip transitions (expocut-social-speed-edit), keyframed motion (expocut-motion-graphics), Portrait Blur and background removal (expocut-compositing), or new effect specs (expocut-asset-authoring)."
 license: Free to use and redistribute with attribution to expocut.com.
-compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
+compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available.
 metadata:
   author: ExpoCut (expotechin.com)
   version: "3.1.0"

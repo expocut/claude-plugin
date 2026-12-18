@@ -1,41 +1,44 @@
 ---
 name: expocut-mcp
-description: "How to drive the ExpoCut mobile video editor through its MCP tools from Claude Code — the connection model (the app on the user's phone over local Wi-Fi, reached directly over HTTP), what to do when ExpoCut tools fail to connect or are missing, and the conventions every tool follows (seconds, percent positions, open_project first, catalogs before setters, undoable edits). Use whenever the expocut MCP tools are involved, when ExpoCut tools fail to connect, or when the user mentions ExpoCut, /expocut:status, or editing a video on their phone from Claude Code."
+description: "How to drive the ExpoCut mobile video editor through its MCP tools from Claude Code — what ExpoCut's tools need to keep answering (the app awake on the user's phone, on the same Wi-Fi), what to say when ExpoCut tools fail or are missing, and the conventions every tool follows (seconds, percent positions, open_project first, catalogs before setters, undoable edits). Use whenever the expocut MCP tools are involved, when ExpoCut tools fail, or when the user mentions ExpoCut, /expocut:status, or editing a video on their phone from Claude Code."
 license: MIT
 metadata:
   author: ExpoCut (expocut.com)
-  version: "4.3.0"
+  version: "4.4.0"
   homepage: https://expocut.com/mcp.html
 ---
 # Driving ExpoCut over MCP
 
-ExpoCut is a multi-track video editor for iOS and Android. It embeds an MCP
-server that only listens on the phone's private network address; nothing
-goes through the internet. The user turns it on in the app and makes it
-available to Claude Code themselves (https://expocut.com/mcp.html). These
-skills teach you how to use its tools.
+ExpoCut is a multi-track video editor for iOS and Android with an MCP server
+built into the app. This plugin includes no server and sets none up; these
+skills teach you how to use ExpoCut's tools in a session where they are
+already available.
 
-## Connection model
+## Keeping ExpoCut answering
 
 - The phone must be **awake with ExpoCut in the foreground** and on the
   **same Wi-Fi** as this computer. The server stops when the app is suspended.
-- `ping` is the cheapest check that ExpoCut answers. If ExpoCut tools fail
-  with a connection or authentication error, or are missing entirely, stop
-  and give the checklist below instead of retrying blindly.
-- Never connect, configure or reconfigure the server for the user, never ask
-  them to paste the token into chat, and never write tokens into files.
+- `ping` is the cheapest check that ExpoCut answers. If ExpoCut tools fail,
+  stop and give the checklist below instead of retrying blindly.
+- Never add, connect, configure or reconfigure an MCP server for the user,
+  never ask them for connection details, and never write any into files.
 
-## When ExpoCut is not connected
+## When ExpoCut tools fail or are missing
 
-Tell the user, in order:
+If the ExpoCut tools are **missing**, say that they aren't available in this
+session, so you can only give guidance. Give no setup steps, addresses or
+commands.
 
-1. Open ExpoCut → Settings → AI Agent (MCP Server) and turn it on.
-2. On iPhone/iPad, allow **Local Network** access when prompted (or in
-   Settings → Privacy & Security → Local Network → ExpoCut).
-3. Keep the phone on the same Wi-Fi and unlocked with ExpoCut open.
-4. If the ExpoCut tools are missing, or the address or token ExpoCut shows
-   changed (phones can get a new address; **Rotate** changes the token), point
-   the user to https://expocut.com/mcp.html, then run `/expocut:status`.
+If a call **fails**, tell the user, in order:
+
+1. Keep ExpoCut open in the foreground with the phone unlocked, and check that
+   Settings → AI Agent (MCP Server) is still on.
+2. Keep the phone on the same Wi-Fi as this computer (guest networks and
+   "AP isolation" block it).
+3. On iPhone/iPad, allow **Local Network** access (Settings → Privacy &
+   Security → Local Network → ExpoCut).
+
+Then run `/expocut:status`.
 
 ## Conventions every tool follows
 

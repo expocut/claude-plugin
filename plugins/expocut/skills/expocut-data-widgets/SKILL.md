@@ -2,7 +2,7 @@
 name: expocut-data-widgets
 description: "Builds data and overlay widgets in ExpoCut through the in-app MCP server: bar chart races, line/area/pie/donut charts, milestone timelines and flowcharts from CSV, arrays or text, highlighted code that types itself out, music spectrum bars, countdowns, stopwatches, clocks, scoreboards, stat bars, polls, follower counters, like bursts, comment bubbles, tickers, banners and news alerts, QR codes, weather cards, quote cards, caption boxes, search-bar typing, confetti and fire meters, plus phone, tablet and browser mockups for app demos or a LIVE website. Use for a stats video, chart, chart race, roadmap or history timeline, flowchart or process diagram, code explainer, music visualiser, data viz, timer, countdown, score bug, live ticker, subscriber counter, poll sticker, QR code, \"show my app or website in a phone frame\", or animated numbers. Not for titles, captions or lower thirds (expocut-kinetic-captions), for shape grids and layouts (expocut-shapes-layouts), or for Lottie imports (expocut-template-import)."
 license: Free to use and redistribute with attribution to expocut.com.
-compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
+compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available.
 metadata:
   author: ExpoCut (expotechin.com)
   version: "3.7.3"

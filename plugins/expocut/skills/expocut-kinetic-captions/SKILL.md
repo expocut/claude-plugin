@@ -2,7 +2,7 @@
 name: expocut-kinetic-captions
 description: "Everything text in ExpoCut through the in-app MCP server: titles and captions (add_text_layer, update_text), 44 fonts including Urdu/Arabic RTL faces, 99 text styles, 85 text effects, 18 text shades, 300 text animations (entrance/exit/loop, the typewriter family, the 101-preset Particles family, per-character ranges), text on an arc/circle/wave, per-range style runs, wrap box, video-in-text, 180 broadcast lower thirds, and captions transcribed from an audio file with karaoke word highlighting. Use when the user says title, headline, caption, subtitles, auto captions, karaoke text, word-by-word, kinetic typography, animated text, typewriter, lower third, name plate, RTL, Urdu, Arabic, curved text, or wants speech readable with the sound off. Do not use to generate the voiceover audio or to transcribe a file into plain text (expocut-voice-narration), for text position/scale keyframes or motion paths (expocut-motion-graphics), or for caption-box, ticker and quote-card widgets (expocut-data-widgets)."
 license: Free to use and redistribute with attribution to expocut.com.
-compatibility: Works standalone as guidance; becomes hands-on when paired with the ExpoCut in-app MCP server (private/loopback network only).
+compatibility: Works standalone as guidance; becomes hands-on in a session where ExpoCut's MCP tools are already available.
 metadata:
   author: ExpoCut (expotechin.com)
   version: "3.1.0"
