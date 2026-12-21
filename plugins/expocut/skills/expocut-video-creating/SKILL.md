@@ -213,6 +213,5 @@ export_project
 
 ## Reference
 
-- Full tool list and conventions: https://expocut.com/mcp.html
 - Siblings named in the routing table above; expocut-editor-ops for undo, inspection and export
   details, expocut-retention-playbook for hooks, pacing and safe zones.

@@ -38,7 +38,7 @@ the app.
    colours are applied automatically by `apply_template` and `import_template_json` (those two
    fields are set in the app's Settings; the MCP tools edit name / logo / slogan / contact /
    socials only).
-4. `get_active_project` and `list_layers` before any save, submit, theme or brand call — they need
+4. `get_active_project` and `list_layers` before any save, theme or brand call — they need
    an open project and act on it as it is right now.
 
 ## Core workflow
@@ -201,7 +201,6 @@ set_template_theme { themeId: "my-brand" }            // only when the default b
 - `references/theming.md` — the `@role` token grammar, `pairs` contrast rule, how `my-brand` is
   derived from brand colours, legacy per-layer themes, what the project stores. Read it when
   authoring palettes or when a theme swap leaves a colour unchanged.
-- https://expocut.com/mcp.html — live tool reference.
 - Siblings: expocut-reel-templates (the document format, slots, SVG, keyframes),
   expocut-template-import (foreign files in / Lottie / FCPXML out), expocut-video-creating,
   expocut-editor-ops, expocut-color-grading.

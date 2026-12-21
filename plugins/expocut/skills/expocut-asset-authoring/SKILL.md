@@ -150,5 +150,4 @@ lut_delete_custom { id: "ai.brand-teal", alsoFromDisk: true }    // only if the 
 ## Reference
 
 - `references/fxspec.md` - FxSpec fields, categories, kinds, track params, easings, expression variables and functions, INPUT types, template ids and their families.
-- https://expocut.com/mcp.html - the full tool list.
 - Siblings: `expocut-color-grading` (CDL and LUT usage), `expocut-fx-looks` (catalog effects and presets), `expocut-compositing` (masks, fade masks), `expocut-motion-graphics` (keyframes when a custom curve must render today).

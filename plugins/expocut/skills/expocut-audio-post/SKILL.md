@@ -204,6 +204,5 @@ go through `set_track_volume` or a `compressor` `makeupGain` / `normalize` effec
 
 - `references/audio-effects.md` - all 37 audio effects with categories and
   param ranges, and the 25 audio transitions with in/out capability.
-- https://expocut.com/mcp.html - full tool reference.
 - Siblings: expocut-voice-narration, expocut-social-speed-edit,
   expocut-kinetic-captions, expocut-editor-ops.

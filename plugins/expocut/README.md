@@ -2,18 +2,13 @@
 
 Teaches Claude Code to edit videos with [ExpoCut](https://expocut.com), the
 mobile video editor with an MCP server built in. The plugin ships 18
-`expocut-*` editing skills and a `/expocut:status` check. The largest reference
-catalogs are linked from the skills and hosted on expocut.com. The plugin
+`expocut-*` editing skills and a `/expocut:status` check. The skills read the
+app's catalogs through its own list tools. The plugin
 contains only Markdown and JSON.
 
-## Install
+## Requirements
 
-```bash
-claude plugin marketplace add expocut/claude-plugin
-claude plugin install expocut
-```
-
-Requirements: Claude Code 2.x, and the ExpoCut app on a phone or tablet on
+Claude Code 2.x, and the ExpoCut app on a phone or tablet on
 the same Wi-Fi as this computer.
 
 ## Before you start
@@ -147,7 +142,7 @@ claude --plugin-dir .              # try the plugin from this folder
 claude plugin validate .           # manifest check
 ```
 
-The `expocut-*` skills are copies of https://expocut.com/skills/, refreshed
+The `expocut-*` skills are copies of the ExpoCut skills, refreshed
 from the ExpoCut source before each release, then adjusted for the plugin
 directory by `npm run prepare:directory` at the repository root (which also
 regenerates the tool list above). Their tool snippets are validated against

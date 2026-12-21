@@ -376,7 +376,6 @@ Each part moves away from the model's centre in proportion to how far out it sit
 
 - references/keyframe-properties.md: all 58 keyframeable properties with kind, units and
   layer types. Read it when a request goes beyond the table above.
-- https://expocut.com/mcp.html for the full tool list.
 - Siblings: expocut-kinetic-captions (text animation), expocut-compositing (mattes,
   parenting, time remap), expocut-social-speed-edit (junctions, speed), expocut-editor-ops
   (inspection, undo, export).

@@ -148,5 +148,4 @@ Raise `similarity` in steps of 0.05 until the backdrop disappears, then `smoothn
 ## Reference
 
 - `references/filters-and-luts.md` - the 134 filter ids by category, where LUT ids come from, light-zone tone ranges and seed geometry.
-- https://expocut.com/mcp.html - the full tool list.
 - Siblings: `expocut-fx-looks` (shader filters, grain, glow), `expocut-motion-graphics` (colour keyframes), `expocut-compositing` (mattes, blend, masks), `expocut-asset-authoring` (custom LUT quotas and ids), `expocut-editor-ops` (export and render status).

@@ -79,7 +79,6 @@ it reports; anything it asks for is done in the app, not over MCP.
 
 ## Where to look things up
 
-- Full tool reference with schemas: https://expocut.com/mcp.html
 - The companion skills bundled with this plugin (the server sends each tool's exact
   parameters). Open the one that matches the request:
 

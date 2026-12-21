@@ -230,7 +230,6 @@ run with and `durationClamped` tells you the duration was shortened.
 
 - `references/junction-transitions.md` - every junction effect id by family with
   render mode, picker default duration and the `params` each family reads.
-- https://expocut.com/mcp.html - full tool reference.
 - Siblings: expocut-audio-post (beats, ducking), expocut-kinetic-captions
   (captions), expocut-motion-graphics (keyframes beyond punches),
   expocut-editor-ops (projects, undo, inspection, render status),

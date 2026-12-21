@@ -137,10 +137,17 @@ replace(RT, 'machine-readable in `reference/layer-capability-matrix.json`; enfor
   if (out !== s) { write(RT, out); edits++; }
 }
 const REC = 'expocut-reel-templates/reference/recipes.md';
-replace(REC, 'Run `node validate-reel.mjs your-reel.json` before every publish.',
-  'Check every block against `layer-capability-matrix.json` before every publish.');
-replace(REC, '# 1. offline lint first — catches ~everything in <1s\nnode validate-reel.mjs my-reel.json\n',
-  '# 1. check the JSON against layer-capability-matrix.json first\n');
+rmSync(join(skills, 'expocut-reel-templates/reference/validate-reel.mjs'), { force: true });
+{
+  // Either the synced wording or the one 0.5.4 shipped becomes the current one.
+  const now = 'Check every block against `layer-capability-matrix.json` before you hand a template over.';
+  const s = read(REC);
+  const out = s.replace('Run `node validate-reel.mjs your-reel.json` before every publish.', now)
+    .replace('Check every block against `layer-capability-matrix.json` before every publish.', now);
+  if (!out.includes(now)) problems.push(`${REC}: validate-reel line not found`);
+  if (out !== s) { write(REC, out); edits++; }
+}
+// (its `node validate-reel.mjs` step goes with the whole test loop, rewritten below)
 
 // ── unannounced export-limit wording ─────────────────────────────────
 const LIMIT = [
@@ -196,7 +203,7 @@ if (toolFiles.length) {
 }
 replace(readmePath,
   '`expocut-*` editing skills (each with a `references/tools.md` of exact tool\nsignatures generated from the app) and a `/expocut:status` check.',
-  '`expocut-*` editing skills and a `/expocut:status` check. The largest reference\ncatalogs are linked from the skills and hosted on expocut.com.');
+  "`expocut-*` editing skills and a `/expocut:status` check. The skills read the\napp's catalogs through its own list tools.");
 replace(readmePath,
   "skills teach. Each skill's `references/tools.md` has the exact parameters.",
   "skills teach. The server sends each tool's exact parameters to Claude Code.");
@@ -225,12 +232,117 @@ for (const file of HOSTED) {
   if (out !== s) { write(skillMd, out); edits++; }
   if (existsSync(join(skills, file))) { rmSync(join(skills, file)); edits++; }
 }
-replace(RT, '| `reference/examples/` | Two complete worked templates + their generator. |',
-  `| ${HOST}/expocut-reel-templates/reference/examples/README.md | Complete worked templates (hosted on expocut.com). |`);
+replace(RT, '| `reference/examples/` | Two complete worked templates + their generator. |\n', '');
+replace(RT, `| ${HOST}/expocut-reel-templates/reference/examples/README.md | Complete worked templates (hosted on expocut.com). |\n`, '');
 if (existsSync(join(skills, 'expocut-reel-templates/reference/examples'))) {
   rmSync(join(skills, 'expocut-reel-templates/reference/examples'), { recursive: true });
   edits++;
 }
+
+// ── no instructions fetched from a server (DP "needs a person's approval"
+// on v0.5.4, 2026-12-18): links that tell Claude to go read a hosted catalog
+// or "the live tool reference" read as fetching instructions from a server.
+// Point at the app's own list_* / get_* tools instead, which answer over the
+// same MCP connection, and drop the expocut.com/mcp.html reference lines.
+const KC = 'expocut-kinetic-captions/SKILL.md';
+const TA = `${HOST}/expocut-kinetic-captions/references/text-animations.md`;
+replace(KC, `(typewriter family tuning, see ${TA})`,
+  '(typewriter family tuning: each list_text_animations entry lists its params)');
+replace(KC, `Full grouped catalog with per-character and popular flags: ${TA}. Keep`,
+  'list_text_animations returns every id with its tunable params. Keep');
+replace(KC,
+  `- ${TA} — all 199 animation ids grouped by type and category, per-character and popular flags, typewriter params.\n`
+  + `- ${HOST}/expocut-kinetic-captions/references/lower-thirds.md — all 180 lower-third presets by category with line counts.\n`
+  + `- ${HOST}/expocut-kinetic-captions/references/fonts-styles-effects.md — 44 fonts (RTL flagged), 99 text styles with their key props, 85 text effects.\n`,
+  '- Catalogs come from the app: list_text_animations (ids and tunable params), list_lower_thirds, list_fonts (RTL flagged), list_text_styles (with the props each applies), list_text_effects.\n');
+
+const DW = 'expocut-data-widgets/SKILL.md';
+const WC = `${HOST}/expocut-data-widgets/references/widget-configs.md`;
+replace(DW, `Read the real keys in ${WC} before guessing.`,
+  'Read the real keys with get_widget_config { layerId } (it returns the merged config, defaults included) before guessing.');
+replace(DW, `Full lists with defaults: ${WC}.`,
+  'get_widget_config shows the full config with its defaults.');
+replace(DW,
+  `- ${WC} — every widget config key with its default and enum values, the ticker and bar-chart-race shapes, CSV contract.\n`,
+  '- list_widgets for widget ids; get_widget_config { layerId } for every config key and its current value.\n');
+
+const FX = 'expocut-fx-looks/SKILL.md';
+const EC = `${HOST}/expocut-fx-looks/references/effects-catalog.md`;
+replace(FX, `The full list with param keys is in \`${EC}\`.`,
+  '`list_effects {}` returns the full list, and `get_effect_schema { id }` the param keys of one.');
+replace(FX,
+  `- \`${EC}\` - effect ids grouped by category with param keys, plus the 77 video effects, the popular light leaks and the border presets. It is a snapshot: \`list_effects {}\` is the live answer.\n`,
+  '- `list_effects {}` and `get_effect_schema { id }` - effect ids by category and each one\'s params; `list_video_effects`, `list_light_leaks` and `list_border_presets` for the rest.\n');
+
+const TI = 'expocut-template-import/SKILL.md';
+const FM = `${HOST}/expocut-template-import/references/formats.md`;
+replace(TI, `approximated feature (per-format list in \`${FM}\`). An FCPXML`, 'approximated feature. An FCPXML');
+replace(TI, `What a \`.mogrt\` import can and cannot\nrecover is listed in \`${FM}\` (fonts, 3D camera, per-character animators, exact\nkeyframe timing are the known gaps; each is reported as a warning, never silently wrong).`,
+  'A `.mogrt` import\'s known gaps are fonts, 3D camera,\nper-character animators and exact keyframe timing; each is reported as a warning, never silently wrong.');
+replace(TI, `- \`${FM}\` — per-format matrix (what maps, what degrades, the warning texts),\n  the full 62-entry font alias table, codec and device-class tables. Read it when a warning needs\n  explaining or when the user asks "what will I lose".\n`, '');
+
+// leftover "submit" wording from the removed Community publishing
+replace(TI, 'saving or submitting templates →', 'saving templates →');
+replace(TI, '(apply / save / submit / theme)', '(apply / save / theme)');
+replace(TB, 'before any save, submit, theme or brand call', 'before any save, theme or brand call');
+
+for (const rel of walk(skills)) {
+  const s = read(rel);
+  const out = s.split('\n').flatMap((l) => {
+    if (!/^- .*https:\/\/expocut\.com\/mcp\.html/.test(l)) return [l];
+    const sib = l.indexOf('Siblings:');
+    return sib < 0 ? [] : ['- ' + l.slice(sib)];
+  }).join('\n');
+  if (out !== s) { write(rel, out); edits++; }
+}
+
+replace(readmePath, '`expocut-*` editing skills and a `/expocut:status` check. The largest reference\ncatalogs are linked from the skills and hosted on expocut.com.',
+  "`expocut-*` editing skills and a `/expocut:status` check. The skills read the\napp's catalogs through its own list tools.");
+replace(readmePath, 'The `expocut-*` skills are copies of https://expocut.com/skills/, refreshed',
+  'The `expocut-*` skills are copies of the ExpoCut skills, refreshed');
+
+// ── nothing sent elsewhere, nothing extra installed (same v0.5.4 finding).
+// The template skill described ExpoCut's own publishing pipeline: uploading
+// assets to our CDN and dropping the JSON there. Users can't do that, and it
+// reads as sending their media to a server. Same for our simulator/ffmpeg test
+// loop, and for a README telling the reader to add a second marketplace.
+replace(RT, 'is a single JSON file (served from the CDN) that the app', 'is a single JSON file that the app');
+replace(RT, '— host on the ExpoCut CDN (`https://expocut.b-cdn.net/reels/assets/<template-id>/…`) or a reliable source (Pexels previews).',
+  '— use links the user already has, or stock media from `stock_search_photos` / `stock_search_videos`. Never upload the user\'s media anywhere.');
+replace(RT, "re-import it through the app's picker or upload to the CDN before exporting the template.",
+  "leave that slot `required:true` with no default, so each user picks their own media.");
+replace(RT, "Host it on the trusted CDN and it renders. SVG graphics", 'If one does, export again once the image shows on the canvas. SVG graphics');
+replace(RT, '- Ship a **`previewVideoUri`** and **`thumbnail`** — the gallery needs both.',
+  '- **`previewVideoUri`** and **`thumbnail`** are optional for a template you import yourself.');
+replace(RT, '(paste this before you publish)', '(run through this before you hand it over)');
+replace(RT, '- [ ] Every media asset is a **public CDN/URL** — zero `file://` paths.', '- [ ] Every default media asset is an **https URL** — zero `file://` paths.');
+replace(RT, '- [ ] `previewVideoUri` + `thumbnail` present.\n', '');
+replace(RT, 'wire `slotRef`, host defaults on the CDN.', 'wire `slotRef`, set text and stock-media defaults.');
+replace(RT, '8. **Publish** — attach `previewVideoUri` + `thumbnail`, drop the JSON on the CDN.',
+  '8. **Hand over** — give the user the finished JSON; `import_template_json` opens it as a project.');
+replace(RT, 'units cheat-sheet, and the sim test loop.', 'units cheat-sheet, and the test loop.');
+const RS = 'expocut-reel-templates/reference/schema.md';
+replace(RS, 'CDN URLs (required for the gallery)', 'https URLs (optional)');
+replace(RS, 'CDN URLs only.', 'https URLs only.');
+const RR = 'expocut-reel-templates/reference/recipes.md';
+const SIM = '## 9. Sim test loop (what actually verifies a template)';
+if (read(RR).includes(SIM)) {
+  cut(RR, SIM, '## 10. Wizard behaviour');
+  replace(RR, '## 10. Wizard behaviour', `## 9. Test loop (what actually verifies a template)
+
+1. Check the JSON against \`layer-capability-matrix.json\`.
+2. \`import_template_json\`, then \`preview_filmstrip\` for pacing and \`capture_export_frame\`
+   for single frames rendered the way the export does.
+3. \`export_project\` once. It is synchronous (about 40–60 s) and must not be wrapped in a
+   retry loop: a second call while one is running fails with "another export is already in
+   progress". Ask the user to watch the finished MP4; it is the ground truth.
+
+---
+
+## 10. Wizard behaviour`);
+}
+replace(readmePath, '## Install\n\n```bash\nclaude plugin marketplace add expocut/claude-plugin\nclaude plugin install expocut\n```\n\nRequirements: Claude Code 2.x, and the ExpoCut app',
+  '## Requirements\n\nClaude Code 2.x, and the ExpoCut app');
 
 // ── final sweep: nothing banned may remain ───────────────────────────
 const BANNED = [
@@ -247,7 +359,11 @@ for (const rel of walk(pluginDir, pluginDir)) {
   // v0.5.3 was refused again for pointers to setup: a link that "explains"
   // connecting, the address/token ExpoCut shows, or being "paired with" it.
   const SETUP = /claude mcp (add|remove|get)|--header|Bearer |\.mcp\.json|mcpServers|explains (how to use it with Claude Code|what to do)|makes it\s+available to Claude Code|address (and|or) token|\*\*Rotate\*\*|needing authentication|paired with the ExpoCut|Server URL/i;
-  for (const re of [...BANNED, SETUP, /references\/tools\.md/]) {
+  // No pointer to instructions hosted on a server (frontmatter homepage is metadata).
+  const REMOTE = /^(?!\s*homepage:).*(expocut\.com\/skills\/|expocut\.com\/mcp\.html)/m;
+  // No uploading or publishing the user's work, no second marketplace, no shell recipes.
+  const ELSEWHERE = /upload to the CDN|on the (ExpoCut |trusted )?CDN\b(?! library)|drop the JSON|plugin marketplace add|plugin install|^ffmpeg /mi;
+  for (const re of [...BANNED, SETUP, REMOTE, ELSEWHERE, /references\/tools\.md/]) {
     const m = s.match(re);
     if (m) problems.push(`${rel}: still contains ${JSON.stringify(m[0])}`);
   }

@@ -180,6 +180,5 @@ set_layer_audio_offset { layerId: "audio2", offsetMs: -120 }   // nudge earlier 
 
 - `references/voices.md` - the 14 voices with grade, accent, style and best use,
   plus the script marker table.
-- https://expocut.com/mcp.html - full tool reference.
 - Siblings: expocut-kinetic-captions (styling), expocut-audio-post (ducking
   detail, loudness, stems), expocut-editor-ops (undo, playback, export).

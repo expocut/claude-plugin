@@ -293,7 +293,6 @@ Then hand the registration itself to expocut-asset-authoring.
 
 - `references/layer-fields.md`: every `get_layer_schema` category with field names, units and
   ranges; read it when composing an `update_layer` patch.
-- Full tool list and conventions: https://expocut.com/mcp.html
 - Siblings: expocut-video-creating (adding media and text), expocut-motion-graphics (keyframes,
   camera), expocut-compositing (fit, anchor, crop, blend), expocut-fx-looks (effect schemas),
   expocut-asset-authoring (registering custom fx, LUTs, borders and mask shapes).

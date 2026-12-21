@@ -138,4 +138,4 @@ set_layer_border { layerId: "shape_…", enabled: true, width: 2, color: "#FFD93
 - references/shapes.md — all 91 shape ids by category, the 12 layouts with tile counts and orientation rules, 9 shape styles, 16 textures, 12 border presets.
 - references/mesh-gradients.md — all 130 mesh gradient ids in 16 categories.
 - references/brushes.md — all 134 brush ids by category with their aspect ratios.
-- https://expocut.com/mcp.html — tool reference. Siblings: expocut-kinetic-captions, expocut-data-widgets, expocut-compositing, expocut-motion-graphics, expocut-fx-looks, expocut-asset-authoring, expocut-editor-ops.
+- Siblings: expocut-kinetic-captions, expocut-data-widgets, expocut-compositing, expocut-motion-graphics, expocut-fx-looks, expocut-asset-authoring, expocut-editor-ops.

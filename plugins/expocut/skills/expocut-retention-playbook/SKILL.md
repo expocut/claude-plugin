@@ -206,4 +206,3 @@ End mid-motion; do not fade to black. The last frame and the first frame should 
 
 - Executing skills: expocut-video-creating, expocut-social-speed-edit, expocut-audio-post,
   expocut-kinetic-captions, expocut-motion-graphics, expocut-editor-ops.
-- Full tool list and conventions: https://expocut.com/mcp.html

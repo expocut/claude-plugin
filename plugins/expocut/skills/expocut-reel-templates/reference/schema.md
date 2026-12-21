@@ -14,7 +14,7 @@
 | `tracks` | array | see below |
 | `layers` | array | see below |
 | `transitions` | array | usually `[]` (transitions live on video layers) |
-| `previewVideoUri`, `thumbnail` | string | CDN URLs (required for the gallery) |
+| `previewVideoUri`, `thumbnail` | string | https URLs (optional) |
 
 ## slots[]
 | field | type | notes |
@@ -65,7 +65,7 @@ Common: `scale`, `scaleX`, `scaleY`, `fitMode` (`contain|cover|fill`), `stretchT
 
 ## Gotchas (the ones that break a template)
 1. Shared gradient `id` → shape vanishes in export. Unique ids only.
-2. `file://` asset path → empty slots on other devices. CDN URLs only.
+2. `file://` asset path → empty slots on other devices. https URLs only.
 3. Wide raster shape → stretches tall. Use SVG for bars/plates/boxes.
 4. Keyframe `t` in ms instead of µs → 1000× wrong timing.
 5. Centered text without `textFullWidth:true`/`x:0` → won't center.

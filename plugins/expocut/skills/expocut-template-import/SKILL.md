@@ -29,7 +29,7 @@ after that is undoable in the app.
   skill — measure it with the reference-analysis tools (recipe 5), then build with the editor tools.
   Copy the structure and timing only; use the user's own clips, text, logos and music.
 - Hand-authoring or debugging an `.ectpl` reel JSON → expocut-reel-templates.
-- Applying the bundled template, brand profiles, saving or submitting templates →
+- Applying the bundled template, brand profiles, saving templates →
   expocut-templates-brand (`import_template_json` lives there; you call it in step 5 below).
 - Registering a `.cube` and applying LUTs / CDL grades on layers → expocut-color-grading.
 - `measure_loudness`, `gain_to_loudness_target`, `build_loudness_plan`, `list_loudness_targets` are
@@ -68,7 +68,7 @@ after that is undoable in the app.
    .mogrt, got png", "FCPXML contained zero sequences", "OpenTimelineIO import is not yet
    supported").
 3. Read every warning to the user before touching anything: they list each dropped or
-   approximated feature (per-format list in `https://expocut.com/skills/expocut-template-import/references/formats.md`). An FCPXML with several
+   approximated feature. An FCPXML with several
    `<sequence>` elements returns the first as `template` and the rest in `extraTemplates` — ask
    which one to open.
 4. Fonts. Collect the `fontFamily` values from `template.layers`, then
@@ -176,9 +176,8 @@ reorder_layer { layerId: "video0", position: 8 }   // example: last index = back
 preview_filmstrip { fromSec: 0, toSec: 4.7, frames: 6 }
 ```
 
-`startTime` / `duration` on `add_video_layer` are seconds. What a `.mogrt` import can and cannot
-recover is listed in `https://expocut.com/skills/expocut-template-import/references/formats.md` (fonts, 3D camera, per-character animators, exact
-keyframe timing are the known gaps; each is reported as a warning, never silently wrong).
+`startTime` / `duration` on `add_video_layer` are seconds. A `.mogrt` import's known gaps are fonts, 3D camera,
+per-character animators and exact keyframe timing; each is reported as a warning, never silently wrong.
 
 ### 3. FCPXML round trip with a CDL grade
 
@@ -325,10 +324,6 @@ canvas; confirm with `compare_to_reference`, which renders the way the export do
 
 ## Reference
 
-- `https://expocut.com/skills/expocut-template-import/references/formats.md` — per-format matrix (what maps, what degrades, the warning texts),
-  the full 62-entry font alias table, codec and device-class tables. Read it when a warning needs
-  explaining or when the user asks "what will I lose".
-- https://expocut.com/mcp.html — the live tool reference.
-- Siblings: expocut-templates-brand (apply / save / submit / theme), expocut-reel-templates
+- Siblings: expocut-templates-brand (apply / save / theme), expocut-reel-templates
   (author the JSON), expocut-color-grading (LUT / CDL on layers), expocut-audio-post
   (loudness), expocut-kinetic-captions (fonts, text), expocut-editor-ops (inspect, export).

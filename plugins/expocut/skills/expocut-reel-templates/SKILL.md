@@ -10,7 +10,7 @@ metadata:
 ---
 # Perfect reel templates with ExpoCut
 
-A **reel template** is a single JSON file (served from the CDN) that the app turns into an editable project. This skill is the field guide to authoring one that (a) looks exactly like the design, (b) **renders correctly in the exported MP4**, and (c) **reuses on any device** without empty slots.
+A **reel template** is a single JSON file that the app turns into an editable project. This skill is the field guide to authoring one that (a) looks exactly like the design, (b) **renders correctly in the exported MP4**, and (c) **reuses on any device** without empty slots.
 
 Everything here is the distilled result of building real templates. Follow the rules — most were learned by watching a template break.
 
@@ -178,25 +178,24 @@ A slot is a labeled, typed hole with a default. A layer joins a slot via `slotRe
 
 This is the #1 way a template fails on someone else's device:
 
-- **Every media asset must live at a stable, public URL the app can fetch** — host on the ExpoCut CDN (`https://expocut.b-cdn.net/reels/assets/<template-id>/…`) or a reliable source (Pexels previews). Set `remoteSource {url, kind, sourceId}` on video/audio so it re-resolves.
-- **Never reference a local device/simulator file path** (`file:///…`). It exists only on the machine that built it; everywhere else the slot is **empty** ("Required slots are empty: …"). If you built in the editor with a local image, re-import it through the app's picker or upload to the CDN before exporting the template.
-- **Remote raster in the export:** a not-yet-cached remote image can render missing or glitched in the MP4 (a download race). Host it on the trusted CDN and it renders. SVG graphics have no such issue (they're inline).
-- Ship a **`previewVideoUri`** and **`thumbnail`** — the gallery needs both.
+- **Every media asset must live at a stable, public URL the app can fetch** — use links the user already has, or stock media from `stock_search_photos` / `stock_search_videos`. Never upload the user's media anywhere. Set `remoteSource {url, kind, sourceId}` on video/audio so it re-resolves.
+- **Never reference a local device/simulator file path** (`file:///…`). It exists only on the machine that built it; everywhere else the slot is **empty** ("Required slots are empty: …"). If you built in the editor with a local image, leave that slot `required:true` with no default, so each user picks their own media.
+- **Remote raster in the export:** a not-yet-cached remote image can render missing or glitched in the MP4 (a download race). If one does, export again once the image shows on the canvas. SVG graphics have no such issue (they're inline).
+- **`previewVideoUri`** and **`thumbnail`** are optional for a template you import yourself.
 
 ---
 
-## 10. Export-safe checklist (paste this before you publish)
+## 10. Export-safe checklist (run through this before you hand it over)
 
 - [ ] `schemaVersion:"1.1"`, correct `mode`, unique `id`, `name`, `description`, `category`, `aspectRatio`, `durationMs`.
 - [ ] `slotCounts` matches `slots[]`; every `slotRef` points to a real slot.
 - [ ] **Every gradient `id` is unique** across the whole file (no two `id="g"`).
 - [ ] All shapes are **SVG** (not stretched raster); raster reserved for photos/logos.
-- [ ] Every media asset is a **public CDN/URL** — zero `file://` paths.
+- [ ] Every default media asset is an **https URL** — zero `file://` paths.
 - [ ] Centered text: `textFullWidth:true`, `position.x:0`. Column text: `textFullWidth:false` with a real `x`.
 - [ ] `fontSize` set via `design_px × 0.37`; two-font system held.
 - [ ] Plates/pills sit **behind** their text (higher `trackIndex`).
 - [ ] Keyframe `t` values are in **microseconds**.
-- [ ] `previewVideoUri` + `thumbnail` present.
 - [ ] `tracks[]` is **non-empty** and every layer has a **unique `trackIndex`**.
 - [ ] No `colorAdjust` / `videoEffects` / `keyframes` / `scale≠1` on a **media-fill shape** (§12).
 - [ ] Checked every layer against `reference/layer-capability-matrix.json` and §12 — no `breaks` combos.
@@ -237,9 +236,9 @@ shader at all and prints a `No SkSL preview` watermark while rendering fog in th
 3. **Place & measure** — position each layer, screenshot, correct. Don't eyeball.
 4. **Vectorize graphics** — every shape as unique-id SVG.
 5. **Animate & sequence** — anim ids + keyframes; stagger timings for smooth hand-offs.
-6. **Slot it** — add `slots[]`, wire `slotRef`, host defaults on the CDN.
+6. **Slot it** — add `slots[]`, wire `slotRef`, set text and stock-media defaults.
 7. **Preview render** — export the MP4, walk every scene against the checklist.
-8. **Publish** — attach `previewVideoUri` + `thumbnail`, drop the JSON on the CDN.
+8. **Hand over** — give the user the finished JSON; `import_template_json` opens it as a project.
 
 ### Driving the loop through MCP
 
@@ -259,11 +258,10 @@ made in the editor afterwards (`update_layer` patches take **seconds**) can be c
 
 | File | Use it for |
 |---|---|
-| `reference/recipes.md` | **Start here.** Export-verified copy-paste blocks: grid photo card, full-screen Ken-Burns photo, beat-synced video segment, light-leak overlay, typewriter text, SVG background, the z-stack helper, units cheat-sheet, and the sim test loop. |
+| `reference/recipes.md` | **Start here.** Export-verified copy-paste blocks: grid photo card, full-screen Ken-Burns photo, beat-synced video segment, light-leak overlay, typewriter text, SVG background, the z-stack helper, units cheat-sheet, and the test loop. |
 | `reference/layer-capability-matrix.json` | Which fields are safe on which layer type (`ok` / `canvasOnly` / `breaks`), plus units, validator rules, tool quirks and Wizard behaviour. Machine-readable. |
 | `reference/schema.md` | Compact field reference. |
 | `reference/starter-4x5.json` | Minimal valid skeleton to copy. |
-| https://expocut.com/skills/expocut-reel-templates/reference/examples/README.md | Complete worked templates (hosted on expocut.com). |
 
 ## Style of advice
 Be concrete and measured. When a template looks wrong, name the rule it broke (gradient-id collision, local-file slot, fullWidth vs free-box text, microsecond keyframes, trackIndex z-order). Verify by rendering and looking, not by assuming.

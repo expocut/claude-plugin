@@ -3,7 +3,7 @@
 Copy-paste JSON that has been **built on a simulator and exported to MP4**. Each
 block is the shape that survived; the "why" notes are the version that didn't.
 
-Check every block against `layer-capability-matrix.json` before every publish.
+Check every block against `layer-capability-matrix.json` before you hand a template over.
 
 ---
 
@@ -347,30 +347,14 @@ More slots = more of the user's own content = a better reel. 12 photo slots over
 
 ---
 
-## 9. Sim test loop (what actually verifies a template)
+## 9. Test loop (what actually verifies a template)
 
-```bash
-# 1. check the JSON against layer-capability-matrix.json first
-
-# 2. import + export on the simulator (MCP)
-#    import_template_json  → export_project  → returns {uri}
-#    For a media-fill SHAPE, point fillMediaUri at a LOCAL file:// for this test —
-#    a raw export does not download a shape's remote fill (the app's
-#    prefetchTemplateAssets does, on the real "use Reel" path).
-
-# 3. pull frames and eyeball the export (it is the ground truth)
-ffmpeg -y -i export.mp4 -vf "fps=0.5,scale=150:267,tile=6x2" sheet.jpg
-```
-
-`export_project` is **synchronous** (~40–60s). Do **not** wrap it in a retry loop —
-retries double-fire and create phantom "another export is already in progress" locks.
-A 504 on the HTTP call usually means the export **succeeded anyway**; look for the
-newest `…/Library/Caches/VideoExport_*.mp4`.
-
-`verify_export_parity` is currently unusable: it diffs canvas (512×910) against
-export (480×854) **without resizing**, so it reports `meanAbsDiff: -1` /
-`MAJOR_DIFFERENCES` on frames that are pixel-identical. Diff manually until it
-normalizes dimensions.
+1. Check the JSON against `layer-capability-matrix.json`.
+2. `import_template_json`, then `preview_filmstrip` for pacing and `capture_export_frame`
+   for single frames rendered the way the export does.
+3. `export_project` once. It is synchronous (about 40–60 s) and must not be wrapped in a
+   retry loop: a second call while one is running fails with "another export is already in
+   progress". Ask the user to watch the finished MP4; it is the ground truth.
 
 ---
 

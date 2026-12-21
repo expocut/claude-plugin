@@ -322,7 +322,6 @@ set_layer_blend_mode { layerId: "video2", mode: "screen" } instead of alpha pack
 
 ## Reference
 
-- https://expocut.com/mcp.html for the full tool list and parameter shapes.
 - Siblings: expocut-motion-graphics (keyframes, camera, mask animation),
   expocut-color-grading (LUT, CDL, colour adjust), expocut-social-speed-edit (speed presets,
   junctions), expocut-audio-post (after unlinking audio), expocut-asset-authoring (custom mask
